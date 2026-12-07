@@ -1,16 +1,21 @@
 import AppKit
 import Testing
 
+@MainActor @discardableResult
+func press(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = [], on model: BarModel) -> Bool {
+    model.handleKey(NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+        context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
+    )!)
+}
+
 @MainActor
 struct BarModelTests {
-    private let model = BarModel()
+    private let model = BarModel(store: ClipStore(folder: .temporaryDirectory, pasteboard: .withUniqueName()))
 
     @discardableResult
     private func press(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = []) -> Bool {
-        model.handleKey(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
-            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
-        )!)
+        GoutteTests.press(keyCode, flags, on: model)
     }
 
     @Test func tabParcourtLesRondsPuisRevientAuChamp() {
