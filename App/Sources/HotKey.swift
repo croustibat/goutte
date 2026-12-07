@@ -1,23 +1,29 @@
 import Carbon.HIToolbox
 
-/// Raccourci global. Carbon est la seule API qui capte la touche sans demander l'Accessibilité.
-// ponytail: un seul raccourci ; distinguer par EventHotKeyID quand ⌃⇧Espace arrivera (étape 3).
+/// Raccourcis globaux, gardés tant que l'app tourne. Carbon est la seule API qui capte la touche sans demander l'Accessibilité.
 @MainActor
-final class HotKey {
-    private let action: @MainActor () -> Void
-    private var hotKey: EventHotKeyRef?
+enum HotKey {
+    private static var actions: [@MainActor () -> Void] = []
 
-    init(keyCode: Int, modifiers: Int, action: @escaping @MainActor () -> Void) {
-        self.action = action
-        var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        InstallEventHandler(GetEventDispatcherTarget(), { _, _, context in
-            let hotKey = Unmanaged<HotKey>.fromOpaque(context!).takeUnretainedValue()
-            MainActor.assumeIsolated { hotKey.action() }
-            return noErr
-        }, 1, &pressed, Unmanaged.passUnretained(self).toOpaque(), nil)
+    static func register(keyCode: Int, modifiers: Int, action: @escaping @MainActor () -> Void) {
+        if actions.isEmpty { installHandler() }
+        var hotKey: EventHotKeyRef?
         let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers),
-                                         EventHotKeyID(signature: 0x474F_5554, id: 1), // « GOUT »
+                                         EventHotKeyID(signature: 0x474F_5554, id: UInt32(actions.count)), // « GOUT »
                                          GetEventDispatcherTarget(), 0, &hotKey)
         if status != noErr { NSLog("Goutte : raccourci refusé par macOS (%d)", status) }
+        actions.append(action)
+    }
+
+    private static func installHandler() {
+        var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetEventDispatcherTarget(), { _, event, _ in
+            var id = EventHotKeyID()
+            let status = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                                           nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+            guard status == noErr else { return status }
+            MainActor.assumeIsolated { HotKey.actions[Int(id.id)]() }
+            return noErr
+        }, 1, &pressed, nil, nil)
     }
 }

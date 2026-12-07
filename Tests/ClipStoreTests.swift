@@ -150,7 +150,7 @@ final class ClipStoreTests {
         }
         #expect(ClipStore.keptCount(items(1200)) == 1000)
         #expect(ClipStore.keptCount(items(20, bytes: 50_000_000)) == 10)
-        #expect(ClipStore.keptCount(items(60, every: 86_400)) == 30)
+        #expect(ClipStore.keptCount(items(60, every: 86_401)) == 30) // un jour et une seconde : jamais pile à la limite
     }
 
     @Test func auClavierEntreeColleEtCommandeRetourSupprime() async {
@@ -166,5 +166,15 @@ final class ClipStoreTests {
         press(36, on: model)
         #expect(pasted == 1)
         #expect(pasteboard.string(forType: .string) == "un")
+    }
+
+    @Test func ouvertDirectementLaLigneViseeNeSautePas() async {
+        for text in ["un", "deux", "trois"] { await copy(text) }
+        let model = BarModel(store: store)
+        let scan = model.reset(to: .clipboard)
+        #expect(model.clips.count == 3)
+        press(125, on: model)
+        await scan.value // la liste des apps arrive après la première flèche
+        #expect(model.mode == .clipboard && model.selection == 1)
     }
 }

@@ -44,22 +44,20 @@ final class BarModel {
     init(store: ClipStore) {
         self.store = store
         store.onChange = { [weak self] in
-            guard let self, mode == .clipboard else { return }
-            let kept = selection
-            refresh()
-            selection = min(kept, max(clips.count - 1, 0))
+            if let self, mode == .clipboard { reload() }
         }
     }
 
     /// Barre seule, sans liste : c'est là que les boutons se détachent.
     var isIdle: Bool { mode == .root && query.isEmpty }
 
-    func reset() {
-        mode = .root
+    @discardableResult
+    func reset(to mode: BarMode = .root) -> Task<Void, Never> {
+        self.mode = mode
         query = ""
-        Task {
+        return Task {
             apps = await Task.detached(priority: .userInitiated) { AppCatalog.scan() }.value
-            refresh()
+            reload()
         }
     }
 
@@ -103,7 +101,7 @@ final class BarModel {
         case (53, _): // Échap
             if isIdle { onClose() } else { mode = .root; query = "" }
         case (125, false): // ↓
-            selection = min(selection + 1, max((mode == .clipboard ? clips.count : results.count) - 1, 0))
+            selection = min(selection + 1, lastRow)
         case (126, false): // ↑
             selection = max(selection - 1, 0)
         case (48, false): // Tab, Maj-Tab. Liste ouverte : sans effet, pour que le champ garde le clavier.
@@ -143,6 +141,15 @@ final class BarModel {
 
     private static var launches: [String: Int] {
         UserDefaults.standard.dictionary(forKey: launchesKey) as? [String: Int] ?? [:]
+    }
+
+    private var lastRow: Int { max((mode == .clipboard ? clips.count : results.count) - 1, 0) }
+
+    /// Données arrivées en arrière-plan : la ligne visée ne doit pas sauter sous les doigts.
+    private func reload() {
+        let kept = selection
+        refresh()
+        selection = min(kept, lastRow)
     }
 
     private func refresh() {
