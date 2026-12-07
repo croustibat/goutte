@@ -28,7 +28,7 @@ final class BarModel {
 
     var mode = BarMode.root { didSet { focus = .root; refresh() } }
     var query = "" { didSet { focus = .root; refresh() } }
-    /// Rond visé par Tab ; `.root` = le champ. Le champ garde le clavier : taper ramène à la recherche.
+    /// Rond visé par Tab ou les flèches ; `.root` = le champ. Le champ garde le clavier : taper ramène à la recherche.
     private(set) var focus = BarMode.root
     private(set) var results: [AppItem] = []
     private(set) var clips: [ClipItem] = []
@@ -108,6 +108,8 @@ final class BarModel {
             selection = max(selection - 1, 0)
         case (48, false): // Tab, Maj-Tab. Liste ouverte : sans effet, pour que le champ garde le clavier.
             if isIdle { moveFocus(by: event.modifierFlags.contains(.shift) ? -1 : 1) }
+        case (124, false) where isIdle: moveFocus(by: 1) // → ; texte tapé : déplace le curseur
+        case (123, false) where isIdle: moveFocus(by: -1) // ←
         case (49, false) where focus != .root: // Espace sur un rond
             mode = focus
         case (36, false), (76, false): // Entrée, Entrée du pavé numérique
