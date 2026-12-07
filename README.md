@@ -36,12 +36,12 @@ git clone https://github.com/croustibat/goutte && cd goutte
 
 Le script compile, lance les tests, installe Goutte dans `/Applications` et l'ouvre. Une goutte apparaît
 dans la barre des menus, et Goutte s'ajoute aux apps lancées au démarrage (Réglages Système > Général >
-Ouverture pour l'en retirer).
+Ouverture et extensions pour l'en retirer).
 
 À régler une fois :
 
 1. **Libérer ⌃ Espace** s'il est déjà pris : Réglages Système > Clavier > Raccourcis clavier, dans
-   « Sources de saisie » ou « Spotlight ». Les raccourcis de Goutte ne sont pas encore réglables.
+   « Méthodes de saisie » ou « Spotlight ». Les raccourcis de Goutte ne sont pas encore réglables.
 2. **Presse-papier** : si macOS bloque la lecture, Goutte le dit et Entrée ouvre le bon réglage.
 3. **Accessibilité** : macOS la demande au premier collage. Sans elle, la copie attend dans le
    presse-papier et vous la collez avec ⌘V.
