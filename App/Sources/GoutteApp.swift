@@ -16,11 +16,13 @@ struct GoutteApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let panel = BarPanel()
+    private let store = ClipStore(folder: .applicationSupportDirectory.appending(path: "Goutte"), pasteboard: .general)
+    private(set) lazy var panel = BarPanel(store: store)
     private var hotKey: HotKey?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         hotKey = HotKey(keyCode: kVK_Space, modifiers: optionKey) { [panel] in panel.toggle() }
+        Task { await store.start() }
     }
 
     /// Relancer Goutte depuis le Finder ouvre la barre.

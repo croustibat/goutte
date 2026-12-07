@@ -5,12 +5,16 @@ struct BarView: View {
     @State private var opened = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let width: CGFloat = 640
     private static let height: CGFloat = 56
     private static let gap: CGFloat = 10
     private static let buttons: [BarMode] = [.apps, .clipboard]
 
     private var detached: Bool { opened && model.isIdle }
+    /// Le presse-papier a besoin de place pour montrer la copie en entier.
+    private var width: CGFloat { model.mode == .clipboard ? 880 : 640 }
+    private var barWidth: CGFloat {
+        detached ? width - CGFloat(Self.buttons.count) * (Self.height + Self.gap) : width
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -26,8 +30,9 @@ struct BarView: View {
                         drop(mode, index: index)
                     }
                 }
-                .frame(width: Self.width, alignment: .topLeading)
+                .frame(width: width, alignment: .topLeading)
             }
+            .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: width)
             .padding(.top, 30)
         }
         .onAppear { opened = true }
@@ -50,15 +55,15 @@ struct BarView: View {
             .frame(height: Self.height)
             if !model.isIdle { ResultsView(model: model) }
         }
-        .frame(width: detached ? Self.width - CGFloat(Self.buttons.count) * (Self.height + Self.gap) : Self.width)
+        .frame(width: barWidth)
         .clipShape(.rect(cornerRadius: Self.height / 2))
         .glassEffect(.regular, in: .rect(cornerRadius: Self.height / 2))
-        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: detached)
+        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: barWidth)
     }
 
     private func drop(_ mode: BarMode, index: Int) -> some View {
         let fromEnd = CGFloat(Self.buttons.count - 1 - index)
-        let end = Self.width - Self.height
+        let end = width - Self.height
         let focused = model.focus == mode
         return Button { model.mode = mode } label: {
             Image(systemName: mode.symbol)
@@ -82,32 +87,52 @@ struct BarView: View {
 
 private struct ResultsView: View {
     let model: BarModel
-    private static let rowHeight: CGFloat = 44
 
     var body: some View {
         Divider().padding(.horizontal, 18)
         if model.mode == .clipboard {
-            message("L’historique arrive à l’étape 2.")
+            clipboard
         } else if model.results.isEmpty {
             message("Aucune app trouvée")
         } else {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(Array(model.results.enumerated()), id: \.element.id) { index, app in
-                            AppRow(app: app, selected: index == model.selection) { model.launch(app) }
-                                .frame(height: Self.rowHeight)
-                        }
+            ResultList(items: model.results, selection: model.selection, visibleRows: 8, title: \.name) { index in
+                model.launch(model.results[index])
+            } icon: { app in
+                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable()
+            }
+        }
+    }
+
+    @ViewBuilder private var clipboard: some View {
+        if model.clipsBlocked {
+            Button("macOS bloque la lecture du presse-papier. Entrée ouvre les réglages : choisis « Autoriser » pour Goutte.") {
+                model.openPasteboardSettings()
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
+            .frame(height: 60)
+        } else if model.clips.isEmpty {
+            message(model.query.isEmpty ? "Rien de copié pour l’instant" : "Aucune copie trouvée")
+        } else {
+            HStack(spacing: 0) {
+                ResultList(items: model.clips, selection: model.selection, visibleRows: 10, title: \.title) { index in
+                    model.select(index)
+                    if NSApp.currentEvent?.clickCount == 2 { model.pasteSelection() }
+                } icon: { clip in
+                    if case .image(let picture) = clip.content {
+                        ClipImage(file: model.store.file(of: picture), maxPixel: 60)
+                    } else {
+                        Image(systemName: "text.alignleft")
                     }
-                    .padding(.horizontal, 8)
                 }
-                .contentMargins(.vertical, 8, for: .scrollContent)
-                .scrollIndicators(.never)
-                .frame(height: CGFloat(min(model.results.count, 8)) * Self.rowHeight + 16)
-                .onChange(of: model.selection) { _, index in
-                    if model.results.indices.contains(index) { proxy.scrollTo(model.results[index].id) }
+                .frame(width: 300)
+                .frame(maxHeight: .infinity, alignment: .top)
+                Divider().padding(.vertical, 12)
+                if model.clips.indices.contains(model.selection) {
+                    ClipPreview(item: model.clips[model.selection], store: model.store)
                 }
             }
+            .frame(height: 10 * ResultMetrics.rowHeight + 16)
         }
     }
 
@@ -116,19 +141,44 @@ private struct ResultsView: View {
     }
 }
 
-private struct AppRow: View {
-    let app: AppItem
-    let selected: Bool
-    let action: () -> Void
+private enum ResultMetrics {
+    static let rowHeight: CGFloat = 44
+}
+
+private struct ResultList<Item: Identifiable, Icon: View>: View {
+    let items: [Item]
+    let selection: Int
+    let visibleRows: Int
+    let title: (Item) -> String
+    let action: (Int) -> Void
+    @ViewBuilder let icon: (Item) -> Icon
 
     var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        row(item, selected: index == selection) { action(index) }
+                            .frame(height: ResultMetrics.rowHeight)
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .contentMargins(.vertical, 8, for: .scrollContent)
+            .scrollIndicators(.never)
+            .frame(height: CGFloat(min(items.count, visibleRows)) * ResultMetrics.rowHeight + 16)
+            .onChange(of: selection) { _, index in
+                if items.indices.contains(index) { proxy.scrollTo(items[index].id) }
+            }
+        }
+    }
+
+    private func row(_ item: Item, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
-                    .resizable()
-                    .frame(width: 30, height: 30)
-                Text(app.name).font(.system(size: 15))
-                Spacer()
+                icon(item).frame(width: 30, height: 30)
+                Text(title(item)).font(.system(size: 15)).lineLimit(1)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
             .frame(maxHeight: .infinity)

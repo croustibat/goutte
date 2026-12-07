@@ -3,10 +3,11 @@ import SwiftUI
 
 /// Fenêtre flottante qui prend le clavier sans activer Goutte : l'app en cours garde sa place.
 final class BarPanel: NSPanel {
-    private let model = BarModel()
+    private let model: BarModel
 
-    init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 760, height: 560),
+    init(store: ClipStore) {
+        model = BarModel(store: store)
+        super.init(contentRect: NSRect(x: 0, y: 0, width: 960, height: 620),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
@@ -17,6 +18,29 @@ final class BarPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         model.onClose = { [weak self] in self?.orderOut(nil) }
+        model.onPaste = { [weak self] in self?.paste() }
+        model.onScroll = { [weak self] down in
+            let preview = self?.contentView?.firstDescendant { view in
+                (view as? NSScrollView).flatMap { $0.documentView is NSTextView ? $0 : nil }
+            }
+            if down { preview?.pageDown(nil) } else { preview?.pageUp(nil) }
+        }
+    }
+
+    /// Sans l'autorisation Accessibilité, la copie attend quand même dans le presse-papier.
+    private func paste() {
+        orderOut(nil)
+        // Pas CGPreflightPostEventAccess : sa réponse reste figée jusqu'au redémarrage de l'app.
+        guard AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) else { return }
+        Task {
+            // Le temps que l'app d'avant récupère le clavier.
+            try? await Task.sleep(for: .milliseconds(100))
+            for down in [true, false] {
+                let key = CGEvent(keyboardEventSource: nil, virtualKey: 9, keyDown: down) // V
+                key?.flags = .maskCommand
+                key?.post(tap: .cgSessionEventTap)
+            }
+        }
     }
 
     override var canBecomeKey: Bool { true }
@@ -38,7 +62,7 @@ final class BarPanel: NSPanel {
         makeKeyAndOrderFront(nil)
         // @FocusState est ignoré dans ce panneau : on donne le clavier au champ par AppKit.
         contentView?.layoutSubtreeIfNeeded()
-        makeFirstResponder(contentView?.firstTextField)
+        makeFirstResponder(contentView?.firstDescendant { $0 as? NSTextField })
     }
 
     override func resignKey() {
@@ -55,7 +79,11 @@ final class BarPanel: NSPanel {
 }
 
 private extension NSView {
-    var firstTextField: NSTextField? {
-        self as? NSTextField ?? subviews.lazy.compactMap(\.firstTextField).first
+    func firstDescendant<T>(_ match: (NSView) -> T?) -> T? {
+        if let found = match(self) { return found }
+        for view in subviews {
+            if let found = view.firstDescendant(match) { return found }
+        }
+        return nil
     }
 }

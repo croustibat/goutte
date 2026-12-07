@@ -31,9 +31,25 @@ final class BarModel {
     /// Rond visé par Tab ; `.root` = le champ. Le champ garde le clavier : taper ramène à la recherche.
     private(set) var focus = BarMode.root
     private(set) var results: [AppItem] = []
+    private(set) var clips: [ClipItem] = []
+    /// macOS n'autorise pas (encore) Goutte à lire le presse-papier.
+    private(set) var clipsBlocked = false
     private(set) var selection = 0
+    @ObservationIgnored let store: ClipStore
     @ObservationIgnored private var apps: [AppItem] = []
     @ObservationIgnored var onClose: () -> Void = {}
+    @ObservationIgnored var onPaste: () -> Void = {}
+    @ObservationIgnored var onScroll: (_ down: Bool) -> Void = { _ in }
+
+    init(store: ClipStore) {
+        self.store = store
+        store.onChange = { [weak self] in
+            guard let self, mode == .clipboard else { return }
+            let kept = selection
+            refresh()
+            selection = min(kept, max(clips.count - 1, 0))
+        }
+    }
 
     /// Barre seule, sans liste : c'est là que les boutons se détachent.
     var isIdle: Bool { mode == .root && query.isEmpty }
@@ -61,6 +77,24 @@ final class BarModel {
         }
     }
 
+    func select(_ index: Int) { selection = index }
+
+    func pasteSelection() {
+        guard clips.indices.contains(selection) else { return }
+        do {
+            try store.copy(clips[selection])
+            onPaste()
+        } catch {
+            NSLog("Goutte : copie illisible (%@)", error.localizedDescription)
+            NSSound.beep()
+        }
+    }
+
+    func openPasteboardSettings() {
+        onClose()
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Pasteboard")!)
+    }
+
     /// Renvoie vrai si la touche est consommée ; sinon elle va au champ de texte.
     /// Codes physiques : ⌘1 et ⌘4 marchent ainsi en AZERTY sans Maj.
     func handleKey(_ event: NSEvent) -> Bool {
@@ -69,7 +103,7 @@ final class BarModel {
         case (53, _): // Échap
             if isIdle { onClose() } else { mode = .root; query = "" }
         case (125, false): // ↓
-            selection = min(selection + 1, max(results.count - 1, 0))
+            selection = min(selection + 1, max((mode == .clipboard ? clips.count : results.count) - 1, 0))
         case (126, false): // ↑
             selection = max(selection - 1, 0)
         case (48, false): // Tab, Maj-Tab. Liste ouverte : sans effet, pour que le champ garde le clavier.
@@ -79,9 +113,15 @@ final class BarModel {
         case (36, false), (76, false): // Entrée, Entrée du pavé numérique
             if focus != .root {
                 mode = focus
+            } else if mode == .clipboard {
+                if clipsBlocked { openPasteboardSettings() } else { pasteSelection() }
             } else if results.indices.contains(selection) {
                 launch(results[selection])
             }
+        case (116, false) where mode == .clipboard: onScroll(false) // Page précédente (fn ↑)
+        case (121, false) where mode == .clipboard: onScroll(true) // Page suivante (fn ↓)
+        case (51, true) where mode == .clipboard: // ⌘⌫
+            if clips.indices.contains(selection) { store.delete(clips[selection]) }
         case (18, true): mode = .apps
         case (21, true): mode = .clipboard
         default:
@@ -106,6 +146,8 @@ final class BarModel {
     private func refresh() {
         results = isIdle || mode == .clipboard
             ? [] : AppCatalog.search(query, in: apps, launches: Self.launches)
+        clipsBlocked = !store.canRead
+        clips = mode == .clipboard && !clipsBlocked ? store.search(query) : []
         selection = 0
     }
 }
