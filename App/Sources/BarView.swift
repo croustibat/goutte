@@ -7,11 +7,14 @@ struct BarView: View {
 
     private static let height: CGFloat = 56
     private static let gap: CGFloat = 10
+    private static let rootWidth: CGFloat = 640
+    /// Goutte cachée dans la barre, avant de sortir.
+    private static let seed: CGFloat = 32
     private static let buttons: [BarMode] = [.apps, .clipboard]
 
     private var detached: Bool { opened && model.isIdle }
     /// Le presse-papier a besoin de place pour montrer la copie en entier.
-    private var width: CGFloat { model.mode == .clipboard ? 880 : 640 }
+    private var width: CGFloat { model.mode == .clipboard ? 880 : Self.rootWidth }
     private var barWidth: CGFloat {
         detached ? width - CGFloat(Self.buttons.count) * (Self.height + Self.gap) : width
     }
@@ -22,8 +25,8 @@ struct BarView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { model.onClose() }
                 .accessibilityHidden(true)
-            // Même espacement que la mise en page : les gouttes fusionnent en mouvement, jamais au repos.
-            GlassEffectContainer(spacing: Self.gap) {
+            // Collant pendant le mouvement (long filet entre les gouttes), égal à l'écart au repos : ronds nets et séparés.
+            GlassEffectContainer(spacing: detached ? Self.gap : Self.gap * 2.2) {
                 ZStack(alignment: .topLeading) {
                     bar
                     ForEach(Array(Self.buttons.enumerated()), id: \.element) { index, mode in
@@ -33,9 +36,14 @@ struct BarView: View {
                 .frame(width: width, alignment: .topLeading)
             }
             .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: width)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25).delay(detached ? 0.25 : 0), value: detached)
             .padding(.top, 30)
         }
-        .onAppear { opened = true }
+        .task {
+            // La barre se montre entière avant de lâcher ses gouttes, sinon l'œil rate le départ.
+            if !reduceMotion { try? await Task.sleep(for: .milliseconds(120)) }
+            opened = true
+        }
     }
 
     private var bar: some View {
@@ -58,25 +66,34 @@ struct BarView: View {
         .frame(width: barWidth)
         .clipShape(.rect(cornerRadius: Self.height / 2))
         .glassEffect(.regular, in: .rect(cornerRadius: Self.height / 2))
-        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3), value: barWidth)
+        .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.35), value: barWidth)
     }
 
+    /// Reprend l'animation de Spotlight sous macOS 26 : la barre se rétracte, les gouttes sortent petites de son bout,
+    /// grossissent en s'éloignant, puis l'icône devient nette.
     private func drop(_ mode: BarMode, index: Int) -> some View {
-        let fromEnd = CGFloat(Self.buttons.count - 1 - index)
-        let end = width - Self.height
-        let focused = model.focus == mode
+        let step = Self.height + Self.gap
+        // Toutes partent de la place du premier rond. Compté depuis le centre, qui ne bouge pas quand la barre s'élargit.
+        let source = width / 2 + Self.rootWidth / 2 - CGFloat(Self.buttons.count) * step + Self.gap
+        let size = detached ? Self.height : Self.seed
+        let focused = detached && model.focus == mode
+        let delay = detached ? Double(index) * 0.08 : 0
         return Button { model.mode = mode } label: {
             Image(systemName: mode.symbol)
                 .font(.system(size: 19, weight: .medium))
                 .foregroundStyle(focused ? .white : .primary)
-                .opacity(detached ? 1 : 0)
-                .frame(width: Self.height, height: Self.height)
+                // Portée limitée au flou : la position de l'icône doit suivre le ressort de sa goutte.
+                .animation(reduceMotion ? nil : .easeOut(duration: detached ? 0.2 : 0.08).delay(detached ? delay + 0.2 : 0)) {
+                    $0.blur(radius: detached ? 0 : 8).opacity(detached ? 1 : 0)
+                }
+                .frame(width: size, height: size)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .glassEffect(.regular.tint(focused ? .accentColor : nil).interactive(), in: .circle)
-        .offset(x: detached ? end - fromEnd * (Self.height + Self.gap) : end)
-        .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.35).delay(Double(index) * 0.04), value: detached)
+        .frame(width: Self.height, height: Self.height)
+        .offset(x: detached ? source + CGFloat(index) * step : source)
+        .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.25).delay(delay), value: detached)
         .allowsHitTesting(detached)
         .accessibilityLabel(mode.title)
         .accessibilityHidden(!detached)

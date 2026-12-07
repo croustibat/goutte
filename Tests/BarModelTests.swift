@@ -25,6 +25,16 @@ struct BarModelTests {
         #expect(model.focus == .clipboard)
     }
 
+    @Test func flechesCommeTabSaufQuandDuTexteEstTape() {
+        let visited = (0..<3).map { _ in press(124); return model.focus }
+        #expect(visited == [.apps, .clipboard, .root])
+        press(123)
+        #expect(model.focus == .clipboard)
+        model.query = "s"
+        #expect(!press(124) && !press(123)) // au champ : le curseur bouge
+        #expect(model.focus == .root)
+    }
+
     @Test(arguments: [36, 76, 49] as [UInt16])
     func entreeOuEspaceOuvreLeRondVise(key: UInt16) {
         press(48)
