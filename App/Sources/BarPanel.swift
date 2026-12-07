@@ -45,12 +45,13 @@ final class BarPanel: NSPanel {
 
     override var canBecomeKey: Bool { true }
 
-    func toggle() {
-        if isVisible { orderOut(nil) } else { open() }
+    /// Le même raccourci ferme ; ⌃⇧Espace, barre ouverte, passe au presse-papier.
+    func toggle(_ mode: BarMode) {
+        if !isVisible { open(mode) } else if mode == .root || mode == model.mode { orderOut(nil) } else { model.mode = mode }
     }
 
-    func open() {
-        model.reset()
+    func open(_ mode: BarMode = .root) {
+        model.reset(to: mode)
         // Vue neuve à chaque ouverture : focus et animation repartent de zéro.
         contentView = NSHostingView(rootView: BarView(model: model))
         let mouse = NSEvent.mouseLocation
