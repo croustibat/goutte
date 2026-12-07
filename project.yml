@@ -22,8 +22,9 @@ targets:
     platform: macOS
     sources:
       - path: Tests
-      # Compilé dans le bundle de tests : pas besoin de lancer l'app pour tester la recherche.
+      # Compilés dans le bundle de tests : pas besoin de lancer l'app pour tester la recherche et le clavier.
       - path: App/Sources/AppCatalog.swift
+      - path: App/Sources/BarModel.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.ultraviolettes.goutte.tests

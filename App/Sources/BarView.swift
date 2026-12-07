@@ -59,20 +59,23 @@ struct BarView: View {
     private func drop(_ mode: BarMode, index: Int) -> some View {
         let fromEnd = CGFloat(Self.buttons.count - 1 - index)
         let end = Self.width - Self.height
+        let focused = model.focus == mode
         return Button { model.mode = mode } label: {
             Image(systemName: mode.symbol)
                 .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(focused ? .white : .primary)
                 .opacity(detached ? 1 : 0)
                 .frame(width: Self.height, height: Self.height)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .circle)
+        .glassEffect(.regular.tint(focused ? .accentColor : nil).interactive(), in: .circle)
         .offset(x: detached ? end - fromEnd * (Self.height + Self.gap) : end)
         .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.35).delay(Double(index) * 0.04), value: detached)
         .allowsHitTesting(detached)
         .accessibilityLabel(mode.title)
         .accessibilityHidden(!detached)
+        .accessibilityAddTraits(focused ? .isSelected : [])
         .help("\(mode.title) (\(mode == .apps ? "⌘1" : "⌘4"))")
     }
 }

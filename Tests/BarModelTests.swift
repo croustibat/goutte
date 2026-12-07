@@ -1,0 +1,41 @@
+import AppKit
+import Testing
+
+@MainActor
+struct BarModelTests {
+    private let model = BarModel()
+
+    @discardableResult
+    private func press(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = []) -> Bool {
+        model.handleKey(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
+            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
+        )!)
+    }
+
+    @Test func tabParcourtLesRondsPuisRevientAuChamp() {
+        let visited = (0..<3).map { _ in press(48); return model.focus }
+        #expect(visited == [.apps, .clipboard, .root])
+        press(48, .shift)
+        #expect(model.focus == .clipboard)
+    }
+
+    @Test(arguments: [36, 76, 49] as [UInt16])
+    func entreeOuEspaceOuvreLeRondVise(key: UInt16) {
+        press(48)
+        press(48)
+        #expect(press(key))
+        #expect(model.mode == .clipboard)
+        #expect(model.focus == .root)
+    }
+
+    @Test func espaceSansRondViseVaAuChamp() { #expect(!press(49)) }
+
+    @Test func taperRamèneAuChamp() {
+        press(48)
+        model.query = "s"
+        #expect(model.focus == .root)
+        #expect(press(48)) // consommé : le champ garde le clavier
+        #expect(model.focus == .root)
+    }
+}
