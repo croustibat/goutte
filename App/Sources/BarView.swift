@@ -119,10 +119,10 @@ private struct ResultsView: View {
                     model.select(index)
                     if NSApp.currentEvent?.clickCount == 2 { model.pasteSelection() }
                 } icon: { clip in
-                    if case .image(let picture) = clip.content {
-                        ClipImage(file: model.store.file(of: picture), maxPixel: 60)
-                    } else {
-                        Image(systemName: "text.alignleft")
+                    switch clip.content {
+                    case .text: Image(systemName: "text.alignleft")
+                    case .image(let picture): ClipImage(file: model.store.file(of: picture), maxPixel: 60)
+                    case .files(let urls): Image(nsImage: NSWorkspace.shared.icon(forFile: urls[0].path)).resizable()
                     }
                 }
                 .frame(width: 300)
