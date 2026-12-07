@@ -58,17 +58,51 @@ final class ClipStoreTests {
         #expect(titles == ["12\t30", "Image 40 × 30"])
     }
 
-    @Test func dansLeFinderSeulesLesImagesComptent() async throws {
+    @Test func lesFichiersSontGardesEtRecollables() async throws {
         let source = FileManager.default.temporaryDirectory.appending(path: "goutte-source-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: source) }
-        let (photo, note) = (source.appending(path: "photo.jpg"), source.appending(path: "note.txt"))
-        let logo = source.appending(path: "logo.svg")
+        let urls = ["Devis été.pdf", "comptes.xlsx", "photo.png", "abîmée.png"].map { source.appending(path: $0) }
+        for url in urls { try Data("x".utf8).write(to: url) }
+        func copyFiles(_ urls: [URL]) async {
+            _ = store
+            pasteboard.clearContents()
+            pasteboard.writeObjects(urls as [NSURL])
+            await store.poll()?.value
+        }
+        await copyFiles(Array(urls[..<3]))
+        await copyFiles([urls[3]]) // image illisible : gardée comme un fichier
+        await copyFiles([urls[0]])
+        #expect(titles == ["Devis été.pdf", "abîmée.png", "Devis été.pdf + 2"])
+        #expect(store.search("COMPTES").map(\.title) == ["Devis été.pdf + 2"])
+
+        let reopened = ClipStore(folder: folder, pasteboard: pasteboard)
+        await reopened.load()
+        #expect(reopened.items.count == 3)
+
+        func pasted() -> [String] {
+            (pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []).map(\.lastPathComponent)
+        }
+        let (single, group) = (store.items[0], store.items[2])
+        try store.copy(group)
+        #expect(pasted() == ["Devis été.pdf", "comptes.xlsx", "photo.png"])
+        try FileManager.default.removeItem(at: urls[0])
+        try store.copy(group)
+        #expect(pasted() == ["comptes.xlsx", "photo.png"])
+        // Fichier disparu : erreur, et le presse-papier reste intact.
+        #expect(throws: CocoaError.self) { try store.copy(single) }
+        #expect(pasted() == ["comptes.xlsx", "photo.png"])
+    }
+
+    @Test func lesImagesDuFinderGardentLeurApercu() async throws {
+        let source = FileManager.default.temporaryDirectory.appending(path: "goutte-source-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: source) }
+        let (photo, logo) = (source.appending(path: "photo.jpg"), source.appending(path: "logo.svg"))
         try Data(#"<svg xmlns="http://www.w3.org/2000/svg" width="24" height="16"><rect width="9" height="9"/></svg>"#.utf8)
             .write(to: logo)
         try image(64, 48).representation(using: .jpeg, properties: [:])!.write(to: photo)
-        try Data("note".utf8).write(to: note)
-        for url in [note, logo, photo] {
+        for url in [logo, photo] {
             await copy([.fileURL: Data(url.absoluteString.utf8), .string: Data(url.lastPathComponent.utf8)])
         }
         #expect(titles == ["Image 64 × 48", "Image 24 × 16"])

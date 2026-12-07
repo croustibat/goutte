@@ -16,6 +16,9 @@ struct ClipItem: Identifiable, Codable, Sendable {
     enum Content: Codable, Sendable {
         case text(String)
         case image(Picture)
+        /// Un lien, pas un double : un fichier déplacé ou supprimé n'est plus collable.
+        // ponytail: chemin simple ; passer à URL.bookmarkData() pour suivre les fichiers déplacés.
+        case files([URL])
     }
 
     /// Empreinte du contenu : recopier la même chose remonte l'entrée au lieu de la doubler.
@@ -29,6 +32,16 @@ struct ClipItem: Identifiable, Codable, Sendable {
         switch content {
         case .text(let text): String(text.drop(while: \.isWhitespace).prefix(200).prefix { !$0.isNewline })
         case .image(let picture): "Image \(picture.width) × \(picture.height)"
+        case .files(let urls): urls[0].lastPathComponent + (urls.count > 1 ? " + \(urls.count - 1)" : "")
+        }
+    }
+
+    /// Texte complet, ou noms de tous les fichiers : ce que la recherche parcourt.
+    var fullText: String {
+        switch content {
+        case .text(let text): text
+        case .image: title
+        case .files(let urls): urls.map(\.lastPathComponent).joined(separator: "\n")
         }
     }
 }
@@ -40,7 +53,8 @@ final class ClipStore {
     private enum Capture: Sendable {
         case text(String)
         case image(Data, UTType)
-        case file(URL)
+        case imageFile(URL)
+        case files([URL])
     }
 
     nonisolated static let maxCount = 1000
@@ -116,10 +130,7 @@ final class ClipStore {
     func search(_ query: String) -> [ClipItem] {
         let query = query.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return items }
-        return items.filter { item in
-            if case .text(let text) = item.content { return text.localizedStandardContains(query) }
-            return item.title.localizedStandardContains(query)
-        }
+        return items.filter { $0.fullText.localizedStandardContains(query) }
     }
 
     func file(of picture: ClipItem.Picture) -> URL { folder.appending(path: picture.fileName) }
@@ -127,9 +138,19 @@ final class ClipStore {
     /// Remet la copie dans le presse-papier et en tête de l'historique.
     func copy(_ item: ClipItem) throws {
         let entry = NSPasteboardItem()
+        var entries = [entry]
         switch item.content {
         case .text(let text):
             entry.setString(text, forType: .string)
+        case .files(let urls):
+            let found = urls.filter { FileManager.default.fileExists(atPath: $0.path) }
+            guard !found.isEmpty else { throw CocoaError(.fileNoSuchFile) }
+            entries = found.map { url in
+                let entry = NSPasteboardItem()
+                entry.setString(url.absoluteString, forType: .fileURL)
+                entry.setString(url.lastPathComponent, forType: .string) // comme le Finder
+                return entry
+            }
         case .image(let picture):
             let data = try Data(contentsOf: file(of: picture))
             entry.setData(data, forType: .init(picture.type))
@@ -142,7 +163,7 @@ final class ClipStore {
             }
         }
         pasteboard.clearContents()
-        pasteboard.writeObjects([entry])
+        pasteboard.writeObjects(entries)
         lastChange = pasteboard.changeCount
 
         var item = item
@@ -190,12 +211,11 @@ final class ClipStore {
         let types = Set(pasteboard.types ?? [])
         guard types.isDisjoint(with: Self.ignoredTypes) else { return [] }
         if types.contains(.fileURL) {
-            // Le Finder ajoute le nom et l'icône du fichier : seule l'image elle-même nous intéresse.
-            let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [
-                .urlReadingFileURLsOnly: true,
-                .urlReadingContentsConformToTypes: [UTType.image.identifier],
-            ]) as? [URL]
-            return (urls ?? []).map(Capture.file)
+            // Le Finder ajoute le nom et l'icône du fichier : seuls les fichiers eux-mêmes nous intéressent.
+            let urls = pasteboard.readObjects(
+                forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+            let onlyImages = urls.allSatisfy { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .image) ?? false }
+            return onlyImages ? urls.map(Capture.imageFile) : [.files(urls)]
         }
         let text = pasteboard.string(forType: .string) ?? ""
         // Safari joint l'adresse à l'image copiée ; Excel joint une image au texte copié.
@@ -224,11 +244,16 @@ final class ClipStore {
         case .image(let data, let type):
             guard let image = try saveImage(data, type: type, original: nil, in: folder) else { return nil }
             item = ClipItem(id: image.id, date: date, source: source, bytes: data.count, content: .image(image.picture))
-        case .file(let url):
+        case .files(let urls):
+            let paths = Data(urls.map(\.path).joined(separator: "\n").utf8)
+            item = ClipItem(id: digest(paths), date: date, source: source, bytes: paths.count, content: .files(urls))
+        case .imageFile(let url):
+            // Trop lourde ou illisible : un simple lien, comme tout autre fichier.
             let values = try url.resourceValues(forKeys: [.contentTypeKey, .fileSizeKey])
-            guard let type = values.contentType, values.fileSize ?? 0 <= maxImageBytes else { return nil }
-            let data = try Data(contentsOf: url)
-            guard let image = try saveImage(data, type: type, original: url, in: folder) else { return nil }
+            guard let type = values.contentType, values.fileSize ?? 0 <= maxImageBytes,
+                  let data = try? Data(contentsOf: url),
+                  let image = try saveImage(data, type: type, original: url, in: folder)
+            else { return try save(.files([url]), date: date, source: source, in: folder) }
             item = ClipItem(id: image.id, date: date, source: source, bytes: data.count, content: .image(image.picture))
         }
         try write(item, in: folder)
