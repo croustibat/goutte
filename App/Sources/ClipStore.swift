@@ -173,6 +173,12 @@ final class ClipStore {
         try? Self.write(item, in: folder)
     }
 
+    /// Copie un texte produit par Goutte, comme le résultat d'un calcul.
+    func copy(_ text: String) throws {
+        let data = Data(text.utf8)
+        try copy(ClipItem(id: Self.digest(data), date: .now, source: "Goutte", bytes: data.count, content: .text(text)))
+    }
+
     func delete(_ item: ClipItem) {
         items.removeAll { $0.id == item.id }
         removeFiles(of: item)

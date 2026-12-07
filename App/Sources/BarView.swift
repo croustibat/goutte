@@ -109,6 +109,12 @@ private struct ResultsView: View {
         Divider().padding(.horizontal, 18)
         if model.mode == .clipboard {
             clipboard
+        } else if let calculation = model.calculation {
+            ResultList(items: [calculation], selection: 0, visibleRows: 1, titleSize: 22, title: { $0.text(grouped: true) }) { _ in
+                model.pasteCalculation()
+            } icon: { _ in
+                Image(systemName: "equal").font(.system(size: 18, weight: .medium))
+            }
         } else if model.results.isEmpty {
             message("Aucune app trouvée")
         } else {
@@ -166,6 +172,7 @@ private struct ResultList<Item: Identifiable, Icon: View>: View {
     let items: [Item]
     let selection: Int
     let visibleRows: Int
+    var titleSize: CGFloat = 15
     let title: (Item) -> String
     let action: (Int) -> Void
     @ViewBuilder let icon: (Item) -> Icon
@@ -194,7 +201,7 @@ private struct ResultList<Item: Identifiable, Icon: View>: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 icon(item).frame(width: 30, height: 30)
-                Text(title(item)).font(.system(size: 15)).lineLimit(1)
+                Text(title(item)).font(.system(size: titleSize)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)

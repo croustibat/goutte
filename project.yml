@@ -27,6 +27,7 @@ targets:
       # Compilés dans le bundle de tests : pas besoin de lancer l'app pour tester la logique.
       - path: App/Sources/AppCatalog.swift
       - path: App/Sources/BarModel.swift
+      - path: App/Sources/Calculation.swift
       - path: App/Sources/ClipStore.swift
     settings:
       base:

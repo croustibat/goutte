@@ -30,6 +30,8 @@ final class BarModel {
     var query = "" { didSet { focus = .root; refresh() } }
     /// Rond visé par Tab ou les flèches ; `.root` = le champ. Le champ garde le clavier : taper ramène à la recherche.
     private(set) var focus = BarMode.root
+    /// Résultat du calcul tapé ; il prend alors la place des apps.
+    private(set) var calculation: Calculation?
     private(set) var results: [AppItem] = []
     private(set) var clips: [ClipItem] = []
     /// macOS n'autorise pas (encore) Goutte à lire le presse-papier.
@@ -79,8 +81,17 @@ final class BarModel {
 
     func pasteSelection() {
         guard clips.indices.contains(selection) else { return }
+        paste { try store.copy(clips[selection]) }
+    }
+
+    func pasteCalculation() {
+        guard let calculation else { return }
+        paste { try store.copy(calculation.text(grouped: false)) }
+    }
+
+    private func paste(_ copy: () throws -> Void) {
         do {
-            try store.copy(clips[selection])
+            try copy()
             onPaste()
         } catch {
             NSLog("Goutte : copie illisible (%@)", error.localizedDescription)
@@ -115,6 +126,8 @@ final class BarModel {
                 mode = focus
             } else if mode == .clipboard {
                 if clipsBlocked { openPasteboardSettings() } else { pasteSelection() }
+            } else if calculation != nil {
+                pasteCalculation()
             } else if results.indices.contains(selection) {
                 launch(results[selection])
             }
@@ -153,7 +166,10 @@ final class BarModel {
     }
 
     private func refresh() {
-        results = isIdle || mode == .clipboard
+        calculation = mode == .root ? Calculation(query) : nil
+        // Le champ garde le clavier : VoiceOver ne lirait pas le résultat tout seul.
+        if let calculation { AccessibilityNotification.Announcement(calculation.text(grouped: true)).post() }
+        results = isIdle || mode == .clipboard || calculation != nil
             ? [] : AppCatalog.search(query, in: apps, launches: Self.launches)
         clipsBlocked = !store.canRead
         clips = mode == .clipboard && !clipsBlocked ? store.search(query) : []
