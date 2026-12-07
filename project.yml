@@ -1,0 +1,37 @@
+name: Goutte
+options:
+  developmentLanguage: fr
+  deploymentTarget:
+    macOS: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    GENERATE_INFOPLIST_FILE: NO
+targets:
+  Goutte:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.ultraviolettes.goutte
+        INFOPLIST_FILE: App/Resources/Info.plist
+  GoutteTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      # Compilé dans le bundle de tests : pas besoin de lancer l'app pour tester la recherche.
+      - path: App/Sources/AppCatalog.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.ultraviolettes.goutte.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Goutte:
+    build:
+      targets:
+        Goutte: all
+    test:
+      targets: [GoutteTests]
