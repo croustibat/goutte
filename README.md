@@ -20,7 +20,8 @@ macOS 27 a changé la barre. Goutte reprend cette animation, et ne fait que quat
 - **Presse-papier** : textes, images et fichiers copiés, avec un aperçu complet. Taper cherche
   dans l'historique, Entrée colle dans l'app d'avant.
 - **Calculs** : `12x8`, `(3,5+2)/4`, `2^10`, `100+20%`. Le résultat s'affiche en direct, Entrée le colle.
-- **Mots de passe** : `mdp` en crée un de 20 caractères, `mdp 32` choisit la longueur (de 8 à 64). Entrée le colle.
+- **Mots de passe** : `mdp` en crée un, Entrée le colle. La longueur (de 8 à 64) et les caractères
+  spéciaux se règlent juste en dessous, et Goutte retient vos choix. `mdp 32` marche aussi.
 
 ![L'historique du presse-papier : la liste des copies à gauche, la copie choisie en entier à droite](docs/presse-papier.png)
 
@@ -59,6 +60,7 @@ chaque compilation.
 | Tab ou → | passe d'un rond à l'autre (⇧ Tab ou ← en arrière) |
 | ⌘1, ⌘4 | toutes les apps, presse-papier |
 | ↑ ↓ | parcourt la liste |
+| ← →, Tab | sur un mot de passe : change la longueur, enlève ou remet les caractères spéciaux |
 | Entrée | lance l'app, colle la copie, le résultat ou le mot de passe |
 | fn ↑, fn ↓ | fait défiler un texte long dans l'aperçu |
 | ⌘⌫ | supprime la copie choisie |

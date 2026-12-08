@@ -3,36 +3,77 @@ import Testing
 
 @MainActor
 struct PasswordTests {
-    @Test(arguments: [("mdp", 20), (" MDP ", 20), ("mdp 32", 32), ("mdp12", 12), ("mdp 3", 8), ("mdp 999", 64)])
-    func comprendLaDemande(typed: String, length: Int) { #expect(Password.length(in: typed) == length) }
+    /// Jamais écrits, donc sans fichier ; le test qui écrit prend un nom fixe pour ne pas en semer un par passage.
+    private let defaults = UserDefaults(suiteName: "goutte-tests-\(UUID().uuidString)")!
+    private let pasteboard = NSPasteboard.withUniqueName()
+    private let store: ClipStore
+
+    init() {
+        store = ClipStore(folder: .temporaryDirectory.appending(path: UUID().uuidString), pasteboard: pasteboard)
+    }
+
+    private func shown(_ model: BarModel) -> Password? {
+        if case .password(let password)? = model.results.first { password } else { nil }
+    }
+
+    @Test(arguments: [("mdp", 24), (" MDP ", 24), ("mdp 32", 32), ("mdp12", 12), ("mdp 3", 8), ("mdp 999", 64)])
+    func comprendLaDemande(typed: String, length: Int) {
+        let saved = Password.Options(length: 24, symbols: false)
+        #expect(Password.options(in: typed, saved: saved) == .init(length: length, symbols: false))
+    }
 
     @Test(arguments: ["", "md", "mdpa", "mdp a", "mdp 1000", "amdp", "mots de passe"])
-    func ignoreLeReste(typed: String) { #expect(Password.length(in: typed) == nil) }
+    func ignoreLeReste(typed: String) { #expect(Password.options(in: typed, saved: .init()) == nil) }
 
-    @Test(arguments: [8, 20, 64])
-    func melangeToutesLesSortes(length: Int) {
-        let passwords = (0..<200).map { _ in Password.generate(length: length) }
+    @Test(arguments: [8, 20, 64], [true, false])
+    func melangeToutesLesSortes(length: Int, symbols: Bool) {
+        let passwords = (0..<200).map { _ in Password(.init(length: length, symbols: symbols)).text }
         #expect(Set(passwords).count == 200)
         for password in passwords {
             #expect(password.count == length)
-            #expect(Password.classes.allSatisfy { !Set($0).isDisjoint(with: password) })
+            #expect(Password.lettersAndDigits.allSatisfy { !Set($0).isDisjoint(with: password) })
+            #expect(Set(Password.symbols).isDisjoint(with: password) == !symbols)
             #expect(Set(password).isDisjoint(with: "IOl01"))
         }
     }
 
+    @Test func flechesEtTabReglentEtSontRetenus() {
+        let defaults = UserDefaults(suiteName: "goutte-tests")!
+        defaults.removePersistentDomain(forName: "goutte-tests")
+        let model = BarModel(store: store, defaults: defaults)
+        model.query = "mdp"
+        #expect(shown(model)?.options == .init(length: 20, symbols: true))
+        press(124, on: model)
+        press(124, on: model)
+        press(123, on: model)
+        press(48, on: model)
+        #expect(shown(model)?.options == .init(length: 21, symbols: false))
+
+        let next = BarModel(store: store, defaults: defaults)
+        next.query = "mdp 64"
+        #expect(shown(next)?.options == .init(length: 64, symbols: false))
+        press(48, on: next) // la longueur tapée reste ponctuelle
+        #expect(shown(next)?.options == .init(length: 64, symbols: true))
+        next.query = "mdp"
+        #expect(shown(next)?.options.length == 21)
+        next.query = "mdp 64"
+        press(124, on: next) // déjà au maximum
+        #expect(shown(next)?.options.length == 64)
+        press(123, on: next)
+        #expect(shown(next)?.options.length == 63 && next.query == "mdp")
+    }
+
     @Test func entreeColleSansGarderDansLHistorique() async {
-        let pasteboard = NSPasteboard.withUniqueName()
-        let store = ClipStore(folder: .temporaryDirectory.appending(path: UUID().uuidString), pasteboard: pasteboard)
-        let model = BarModel(store: store)
+        let model = BarModel(store: store, defaults: defaults)
         var pasted = false
         model.onPaste = { pasted = true }
         model.query = "mdp"
-        let shown = model.results.first?.title
+        let first = shown(model)?.text
         model.query = "mdp " // même demande : même mot de passe
-        #expect(shown?.count == 20 && model.results.first?.title == shown)
+        #expect(first?.count == 20 && shown(model)?.text == first)
         press(36, on: model)
         #expect(pasted)
-        #expect(pasteboard.string(forType: .string) == shown)
+        #expect(pasteboard.string(forType: .string) == first)
         await store.poll()?.value
         #expect(store.items.isEmpty)
         // Un autre Goutte, ou un autre gestionnaire, doit l'ignorer aussi.
@@ -40,6 +81,6 @@ struct PasswordTests {
 
         await model.reset().value
         model.query = "mdp"
-        #expect(model.results.first?.title != shown)
+        #expect(shown(model)?.text != first)
     }
 }
