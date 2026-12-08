@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Goutte — la barre de recherche en verre pour macOS</title>
+    <meta name="description" content="Une barre de verre qui lance vos apps, retrouve vos copies, calcule et crée des mots de passe. Tout se fait au clavier. Gratuit et open source." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#050d1f" />
+    <link rel="canonical" href="https://goutte-mac.vercel.app/" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/icone.png" />
+    <link rel="stylesheet" href="/style.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:site_name" content="Goutte" />
+    <meta property="og:title" content="Goutte — la barre de recherche en verre pour macOS" />
+    <meta property="og:description" content="Apps, presse-papier, calculs et mots de passe, tout au clavier. Gratuit et open source." />
+    <meta property="og:url" content="https://goutte-mac.vercel.app/" />
+    <meta property="og:image" content="https://goutte-mac.vercel.app/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Goutte, la barre de recherche en verre pour macOS" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="wrap">
+      <a class="brand" href="/" aria-label="Goutte, accueil"><img src="/icone.png" width="34" height="34" alt="" />Goutte</a>
+      <nav aria-label="Navigation principale">
+        <a href="#fonctionnement">Comment ça marche</a>
+        <a href="#installer">Installer</a>
+      </nav>
+    </header>
+
+    <main id="contenu">
+      <section class="hero wrap">
+        <p class="eyebrow">Barre de recherche pour macOS</p>
+        <h1>Tapez trois lettres.<br />Goutte fait le reste.</h1>
+        <p class="lead">Une barre de verre qui lance vos apps, retrouve vos copies, calcule et crée des mots de passe. Tout se fait au clavier.</p>
+        <!-- Comme dans l'app : le rond se détache du bouton. -->
+        <div class="cta">
+          <div class="drops" aria-hidden="true"><i></i><i></i></div>
+          <a class="download" href="https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8m-3.5-3.5L8 10.5 11.5 7M3 13.5h10" /></svg>
+            Télécharger pour Mac
+          </a>
+          <a class="github" href="https://github.com/croustibat/goutte" aria-label="Voir le code sur GitHub" title="Voir le code sur GitHub">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5m5-7L14 8l-3.5 3.5" /></svg>
+          </a>
+        </div>
+        <p class="note">macOS 27, puce Apple. Gratuit et open source.</p>
+        <figure class="demo">
+          <video autoplay muted loop playsinline poster="/demo.jpg" width="1920" height="1140" aria-label="Démonstration : la barre s’ouvre et deux gouttes s’en détachent, puis elle trouve une app, fait un calcul, crée un mot de passe et montre l’historique du presse-papier.">
+            <source src="/demo.mp4" type="video/mp4" />
+          </video>
+          <img src="/demo.jpg" width="1920" height="1140" alt="L’historique du presse-papier de Goutte : la liste des copies à gauche, la copie choisie en entier à droite." loading="lazy" />
+        </figure>
+      </section>
+
+      <section class="band" id="fonctionnement" aria-labelledby="t-fonctionnement">
+        <div class="wrap">
+          <h2 id="t-fonctionnement">Un raccourci, quatre usages</h2>
+          <p class="sub"><kbd>⌃ Espace</kbd> ouvre la barre. Vous tapez, <kbd>Entrée</kbd> valide.</p>
+          <ul class="cards">
+            <li><code>pho</code><h3>Lancer une app</h3><p>Quelques lettres ou des initiales suffisent. Vos apps les plus lancées remontent.</p></li>
+            <li><kbd>⌃⇧ Espace</kbd><h3>Retrouver une copie</h3><p>Textes, images et fichiers, avec un aperçu complet. Entrée colle là où vous étiez.</p></li>
+            <li><code>100+20%</code><h3>Calculer</h3><p>Le résultat s’affiche pendant que vous tapez. Entrée le colle.</p></li>
+            <li><code>mdp</code><h3>Créer un mot de passe</h3><p>Longueur et caractères spéciaux au choix. Il n’entre jamais dans l’historique.</p></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="wrap two" id="installer">
+        <div>
+          <h2>Installer</h2>
+          <ol>
+            <li>Ouvrez <strong>Goutte.dmg</strong> et glissez Goutte dans Applications.</li>
+            <li>Lancez-la. Elle montre ses deux raccourcis : gardez-les ou tapez les vôtres.</li>
+            <li>Au premier collage, macOS demande l’accès « Accessibilité ». Il sert à coller à votre place.</li>
+          </ol>
+        </div>
+        <div>
+          <h2>Vos copies restent chez vous</h2>
+          <ul class="plain">
+            <li>L’historique vit sur votre Mac, 30 jours au plus. Il n’est pas chiffré.</li>
+            <li>Ce que votre gestionnaire de mots de passe marque confidentiel est ignoré.</li>
+            <li>Une seule connexion : une fois par jour, Goutte demande à GitHub s’il existe une nouvelle version.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <p>Goutte · <a href="https://github.com/croustibat/goutte/blob/main/LICENSE">licence MIT</a> · par Ultraviolettes</p>
+        <p>De la même famille : <a href="https://murmure-opal.vercel.app">Murmure</a>, <a href="https://sillage-mac.vercel.app">Sillage</a></p>
+      </div>
+    </footer>
+
+    <svg width="0" height="0" aria-hidden="true" style="position: absolute">
+      <filter id="eau"><feGaussianBlur stdDeviation="6" /><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" /></filter>
+    </svg>
+  </body>
+</html>

@@ -5,7 +5,8 @@
 **Une barre de recherche en verre pour macOS, qui lâche ses boutons comme des gouttes d'eau.**
 Elle lance vos apps, garde votre presse-papier, calcule et crée des mots de passe, sans toucher la souris.
 
-[Installation](#installation) · [Clavier](#clavier) · [Vie privée](#vie-privée) · [English](#english)
+**[Télécharger pour Mac](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg)**
+(macOS 27, Apple Silicon, gratuit) · [Site](https://goutte-mac.vercel.app) · [Installation](#installation) · [Clavier](#clavier) · [Vie privée](#vie-privée) · [English](#english)
 
 ![La barre s'ouvre, deux ronds s'en détachent, puis un calcul tapé affiche son résultat](docs/barre.gif)
 
@@ -27,18 +28,14 @@ macOS 27 a changé la barre. Goutte reprend cette animation, et ne fait que quat
 
 ## Installation
 
-Il faut un Mac Apple Silicon sous **macOS 27**, Xcode 27 et [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-Il n'y a pas encore d'app à télécharger : elle se compile en une commande.
+Il faut un Mac Apple Silicon sous **macOS 27**.
 
-```bash
-brew install xcodegen
-git clone https://github.com/croustibat/goutte && cd goutte
-./script/build_and_run.sh
-```
+1. Téléchargez **[Goutte.dmg](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg)**,
+   ouvrez-le et glissez Goutte dans Applications.
+2. Lancez-la : une goutte apparaît dans la barre des menus. L'app est signée et validée par Apple.
 
-Le script compile, lance les tests, installe Goutte dans `/Applications` et l'ouvre. Une goutte apparaît
-dans la barre des menus, et Goutte s'ajoute aux apps lancées au démarrage (Réglages Système > Général >
-Ouverture et extensions pour l'en retirer).
+Goutte s'ajoute aux apps lancées au démarrage (Réglages Système > Général > Ouverture et extensions pour
+l'en retirer). Elle cherche une nouvelle version une fois par jour et propose de l'installer.
 
 À régler une fois :
 
@@ -49,8 +46,18 @@ Ouverture et extensions pour l'en retirer).
 3. **Accessibilité** : macOS la demande au premier collage. Sans elle, la copie attend dans le
    presse-papier et vous la collez avec ⌘V.
 
-Sans certificat « Apple Development » dans votre trousseau, macOS redemande ces autorisations après
-chaque compilation.
+### Compiler vous-même
+
+Il faut Xcode 27 et [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```bash
+brew install xcodegen
+git clone https://github.com/croustibat/goutte && cd goutte
+./script/build_and_run.sh
+```
+
+Le script compile, lance les tests, installe Goutte dans `/Applications` et l'ouvre. Sans certificat
+« Apple Development » dans votre trousseau, macOS redemande les autorisations après chaque compilation.
 
 ## Clavier
 
@@ -70,8 +77,9 @@ chaque compilation.
 
 ## Vie privée
 
-Goutte ne se connecte jamais à Internet. L'historique reste sur votre Mac, dans
-`~/Library/Application Support/Goutte`, hors de Time Machine.
+L'historique reste sur votre Mac, dans `~/Library/Application Support/Goutte`, hors de Time Machine.
+Goutte ne fait qu'une connexion : une fois par jour, elle demande à GitHub s'il existe une nouvelle
+version. Pour la couper : `defaults write fr.ultraviolettes.goutte SUEnableAutomaticChecks -bool NO`.
 
 - Il garde au plus 1 000 copies, 30 jours et 500 Mo.
 - Les copies marquées confidentielles par les gestionnaires de mots de passe sont ignorées.
@@ -90,10 +98,11 @@ Quittez Goutte depuis la barre des menus, puis supprimez `/Applications/Goutte.a
 
 Goutte (“drop” in French) is a Liquid Glass search bar for macOS 27 whose buttons split off like
 water drops, as Spotlight's did in macOS 26. It launches apps, keeps a searchable clipboard history
-(text, images, files), does quick maths and generates passwords (type `mdp`), all from the keyboard. Nothing leaves your Mac.
+(text, images, files), does quick maths and generates passwords (type `mdp`), all from the keyboard.
+Your data stays on your Mac; the only connection is a daily check for updates on GitHub.
 
-It needs Apple Silicon, Xcode 27 and XcodeGen; there is no download yet. Run `./script/build_and_run.sh`
-to build, test and install it in `/Applications`. ⌃ Space opens the bar, ⌃⇧ Space the clipboard;
+[Download Goutte.dmg](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg) (Apple
+Silicon, signed and notarized), or run `./script/build_and_run.sh` with Xcode 27 and XcodeGen. ⌃ Space opens the bar, ⌃⇧ Space the clipboard;
 ⌘, in the bar changes both. The interface is in French only for now.
 
 ## Licence

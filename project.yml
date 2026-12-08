@@ -7,6 +7,11 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     GENERATE_INFOPLIST_FILE: NO
+packages:
+  # Mises à jour automatiques. Version exacte : script/release.sh signe ses composants un à un.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.0
 targets:
   Goutte:
     type: application
@@ -14,6 +19,8 @@ targets:
     sources:
       - path: App/Sources
       - path: App/Resources/Goutte.icon
+    dependencies:
+      - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.ultraviolettes.goutte
