@@ -24,7 +24,7 @@ enum BarMode: CaseIterable {
 
 enum BarResult: Identifiable {
     case calculation(Calculation)
-    case password(String)
+    case password(Password)
     case app(AppItem)
 
     var id: String {
@@ -38,7 +38,7 @@ enum BarResult: Identifiable {
     var title: String {
         switch self {
         case .calculation(let calculation): calculation.text(grouped: true)
-        case .password(let password): password
+        case .password(let password): password.text
         case .app(let app): app.name
         }
     }
@@ -47,6 +47,8 @@ enum BarResult: Identifiable {
 @MainActor @Observable
 final class BarModel {
     private static let launchesKey = "launches"
+    private static let passwordLengthKey = "passwordLength"
+    private static let passwordSymbolsKey = "passwordSymbols"
 
     var mode = BarMode.root { didSet { focus = .root; refresh() } }
     var query = "" { didSet { focus = .root; refresh() } }
@@ -59,13 +61,15 @@ final class BarModel {
     private(set) var selection = 0
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored private var apps: [AppItem] = []
-    @ObservationIgnored private var password: String?
+    @ObservationIgnored private var password: Password?
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored var onClose: () -> Void = {}
     @ObservationIgnored var onPaste: () -> Void = {}
     @ObservationIgnored var onScroll: (_ down: Bool) -> Void = { _ in }
 
-    init(store: ClipStore) {
+    init(store: ClipStore, defaults: UserDefaults = .standard) {
         self.store = store
+        self.defaults = defaults
         store.onChange = { [weak self] in
             if let self, mode == .clipboard { reload() }
         }
@@ -87,15 +91,15 @@ final class BarModel {
     func open(_ result: BarResult) {
         switch result {
         case .calculation(let calculation): paste { try store.copy(calculation.text(grouped: false)) }
-        case .password(let password): paste { store.copySecret(password) }
+        case .password(let password): paste { store.copySecret(password.text) }
         case .app(let app): launch(app)
         }
     }
 
     private func launch(_ app: AppItem) {
-        var launches = Self.launches
+        var launches = launches
         launches[app.url.path, default: 0] += 1
-        UserDefaults.standard.set(launches, forKey: Self.launchesKey)
+        defaults.set(launches, forKey: Self.launchesKey)
         onClose()
         NSWorkspace.shared.openApplication(at: app.url, configuration: .init()) { _, error in
             guard let error else { return }
@@ -140,9 +144,15 @@ final class BarModel {
         case (126, false): // ↑
             selection = max(selection - 1, 0)
         case (48, false): // Tab, Maj-Tab. Liste ouverte : sans effet, pour que le champ garde le clavier.
-            if isIdle { moveFocus(by: event.modifierFlags.contains(.shift) ? -1 : 1) }
+            if isIdle {
+                moveFocus(by: event.modifierFlags.contains(.shift) ? -1 : 1)
+            } else if passwordSelected {
+                togglePasswordSymbols()
+            }
         case (124, false) where isIdle: moveFocus(by: 1) // → ; texte tapé : déplace le curseur
         case (123, false) where isIdle: moveFocus(by: -1) // ←
+        case (124, false) where passwordSelected: resizePassword(by: 1)
+        case (123, false) where passwordSelected: resizePassword(by: -1)
         case (49, false) where focus != .root: // Espace sur un rond
             mode = focus
         case (36, false), (76, false): // Entrée, Entrée du pavé numérique
@@ -167,6 +177,26 @@ final class BarModel {
         return true
     }
 
+    func resizePassword(by step: Int) {
+        guard let password else { return }
+        defaults.set(password.options.length + step, forKey: Self.passwordLengthKey)
+        query = "mdp" // une longueur tapée (« mdp 32 ») l'emporterait sur la flèche
+    }
+
+    func togglePasswordSymbols() {
+        defaults.set(!savedPasswordOptions.symbols, forKey: Self.passwordSymbolsKey)
+        refresh()
+    }
+
+    private var passwordSelected: Bool { password != nil && selection == 0 }
+
+    private var savedPasswordOptions: Password.Options {
+        var options = Password.Options()
+        if let length = defaults.object(forKey: Self.passwordLengthKey) as? Int { options.length = length }
+        if let symbols = defaults.object(forKey: Self.passwordSymbolsKey) as? Bool { options.symbols = symbols }
+        return options
+    }
+
     private func moveFocus(by step: Int) {
         let stops = BarMode.allCases
         focus = stops[(stops.firstIndex(of: focus)! + step + stops.count) % stops.count]
@@ -174,8 +204,8 @@ final class BarModel {
         AccessibilityNotification.Announcement(focus.title).post()
     }
 
-    private static var launches: [String: Int] {
-        UserDefaults.standard.dictionary(forKey: launchesKey) as? [String: Int] ?? [:]
+    private var launches: [String: Int] {
+        defaults.dictionary(forKey: Self.launchesKey) as? [String: Int] ?? [:]
     }
 
     private var lastRow: Int { max((mode == .clipboard ? clips.count : results.count) - 1, 0) }
@@ -188,11 +218,15 @@ final class BarModel {
     }
 
     private func refresh() {
-        let length = mode == .root ? Password.length(in: query) : nil
-        // Même longueur demandée : le mot de passe affiché ne change pas sous les yeux.
-        if length != password?.count {
-            password = length.map(Password.generate)
-            if let length { AccessibilityNotification.Announcement("Mot de passe de \(length) caractères").post() }
+        let options = mode == .root ? Password.options(in: query, saved: savedPasswordOptions) : nil
+        // Mêmes options : le mot de passe affiché ne change pas sous les yeux.
+        if options != password?.options {
+            password = options.map(Password.init)
+            if let options {
+                let symbols = options.symbols ? "avec" : "sans"
+                AccessibilityNotification.Announcement(
+                    "Mot de passe de \(options.length) caractères, \(symbols) caractères spéciaux").post()
+            }
         }
         if mode == .root, let calculation = Calculation(query) {
             results = [.calculation(calculation)]
@@ -200,7 +234,7 @@ final class BarModel {
             AccessibilityNotification.Announcement(results[0].title).post()
         } else {
             let found = isIdle || mode == .clipboard
-                ? [] : AppCatalog.search(query, in: apps, launches: Self.launches)
+                ? [] : AppCatalog.search(query, in: apps, launches: launches)
             results = (password.map { [.password($0)] } ?? []) + found.map(BarResult.app)
         }
         clipsBlocked = !store.canRead

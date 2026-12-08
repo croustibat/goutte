@@ -111,15 +111,27 @@ private struct ResultsView: View {
             clipboard
         } else if model.results.isEmpty {
             message("Aucune app trouvée")
+        } else if case .password(let password)? = model.results.first {
+            list(0..<1)
+            PasswordOptions(model: model, options: password.options)
+            if model.results.count > 1 {
+                Divider().padding(.horizontal, 18)
+                list(1..<model.results.count)
+            }
         } else {
-            ResultList(items: model.results, selection: model.selection, visibleRows: 8, title: \.title, font: font) { index in
-                model.open(model.results[index])
-            } icon: { result in
-                switch result {
-                case .calculation: Image(systemName: "equal").font(.system(size: 18, weight: .medium))
-                case .password: Image(systemName: "key").font(.system(size: 18, weight: .medium))
-                case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable()
-                }
+            list(0..<model.results.count)
+        }
+    }
+
+    private func list(_ rows: Range<Int>) -> some View {
+        ResultList(items: Array(model.results[rows]), selection: model.selection - rows.lowerBound, visibleRows: 8,
+                   title: \.title, font: font) { index in
+            model.open(model.results[rows.lowerBound + index])
+        } icon: { result in
+            switch result {
+            case .calculation: Image(systemName: "equal").font(.system(size: 18, weight: .medium))
+            case .password: Image(systemName: "key").font(.system(size: 18, weight: .medium))
+            case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable()
             }
         }
     }
@@ -128,7 +140,7 @@ private struct ResultsView: View {
         switch result {
         case .calculation: .system(size: 22)
         // Plus petit s'il est long : on doit le voir en entier.
-        case .password(let password): .system(size: password.count > 36 ? 13 : 22, design: .monospaced)
+        case .password(let password): .system(size: password.options.length > 36 ? 13 : 22, design: .monospaced)
         case .app: .system(size: 15)
         }
     }
@@ -168,6 +180,50 @@ private struct ResultsView: View {
 
     private func message(_ text: String) -> some View {
         Text(text).foregroundStyle(.secondary).frame(maxWidth: .infinity).frame(height: 60)
+    }
+}
+
+/// Chaque réglage montre sa touche : ← → pour la longueur, Tab pour les caractères spéciaux.
+private struct PasswordOptions: View {
+    let model: BarModel
+    let options: Password.Options
+
+    var body: some View {
+        HStack(spacing: 8) {
+            key("arrow.left", "Raccourcir") { model.resizePassword(by: -1) }
+                .disabled(options.length == Password.Options.lengths.lowerBound)
+            Text("\(options.length) caractères").monospacedDigit()
+            key("arrow.right", "Allonger") { model.resizePassword(by: 1) }
+                .disabled(options.length == Password.Options.lengths.upperBound)
+            Spacer()
+            Button { model.togglePasswordSymbols() } label: {
+                HStack(spacing: 8) {
+                    keycap("arrow.right.to.line")
+                    Text("Caractères spéciaux")
+                    Image(systemName: options.symbols ? "checkmark.circle.fill" : "circle")
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Caractères spéciaux")
+            .accessibilityValue(options.symbols ? "Activés" : "Désactivés")
+        }
+        .font(.system(size: 13))
+        .padding(.leading, 60) // aligné sur le mot de passe
+        .padding(.trailing, 18)
+        .padding(.bottom, 12)
+    }
+
+    private func key(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { keycap(symbol) }.buttonStyle(.plain).accessibilityLabel(label)
+    }
+
+    private func keycap(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .frame(width: 26, height: 22)
+            .background(.primary.opacity(0.1), in: .rect(cornerRadius: 6))
+            .contentShape(Rectangle())
     }
 }
 
