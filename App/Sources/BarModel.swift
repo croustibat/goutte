@@ -65,6 +65,7 @@ final class BarModel {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored var onClose: () -> Void = {}
     @ObservationIgnored var onPaste: () -> Void = {}
+    @ObservationIgnored var onSettings: () -> Void = {}
     @ObservationIgnored var onScroll: (_ down: Bool) -> Void = { _ in }
 
     init(store: ClipStore, defaults: UserDefaults = .standard) {
@@ -170,9 +171,12 @@ final class BarModel {
         case (18, true): mode = .apps
         case (21, true): mode = .clipboard
         default:
-            // Un ⌘Q réflexe ferme la barre, pas Goutte.
-            guard command, event.charactersIgnoringModifiers == "q" else { return false }
-            onClose()
+            guard command else { return false }
+            switch event.charactersIgnoringModifiers {
+            case "q": onClose() // un ⌘Q réflexe ferme la barre, pas Goutte
+            case ",": onClose(); onSettings()
+            default: return false
+            }
         }
         return true
     }

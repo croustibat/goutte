@@ -42,8 +42,9 @@ Ouverture et extensions pour l'en retirer).
 
 À régler une fois :
 
-1. **Libérer ⌃ Espace** s'il est déjà pris : Réglages Système > Clavier > Raccourcis clavier, dans
-   « Méthodes de saisie » ou « Spotlight ». Les raccourcis de Goutte ne sont pas encore réglables.
+1. **Raccourcis** : au premier lancement, Goutte montre les siens et prévient si macOS les utilise déjà.
+   Choisissez une ligne et tapez une autre combinaison, ou libérez celle-ci dans Réglages Système >
+   Clavier > Raccourcis clavier (« Méthodes de saisie » ou « Spotlight »).
 2. **Presse-papier** : si macOS bloque la lecture, Goutte le dit et Entrée ouvre le bon réglage.
 3. **Accessibilité** : macOS la demande au premier collage. Sans elle, la copie attend dans le
    presse-papier et vous la collez avec ⌘V.
@@ -55,8 +56,9 @@ chaque compilation.
 
 | Touche | Effet |
 |---|---|
-| ⌃ Espace | ouvre ou ferme la barre |
-| ⌃⇧ Espace | ouvre directement le presse-papier |
+| ⌃ Espace | ouvre ou ferme la barre (réglable) |
+| ⌃⇧ Espace | ouvre directement le presse-papier (réglable) |
+| ⌘, | change ces deux raccourcis, barre ouverte |
 | Tab ou → | passe d'un rond à l'autre (⇧ Tab ou ← en arrière) |
 | ⌘1, ⌘4 | toutes les apps, presse-papier |
 | ↑ ↓ | parcourt la liste |
@@ -91,8 +93,8 @@ water drops, as Spotlight's did in macOS 26. It launches apps, keeps a searchabl
 (text, images, files), does quick maths and generates passwords (type `mdp`), all from the keyboard. Nothing leaves your Mac.
 
 It needs Apple Silicon, Xcode 27 and XcodeGen; there is no download yet. Run `./script/build_and_run.sh`
-to build, test and install it in `/Applications`. ⌃ Space opens the bar, ⌃⇧ Space the clipboard: free
-those shortcuts in System Settings first if they are taken. The interface is in French only for now.
+to build, test and install it in `/Applications`. ⌃ Space opens the bar, ⌃⇧ Space the clipboard;
+⌘, in the bar changes both. The interface is in French only for now.
 
 ## Licence
 

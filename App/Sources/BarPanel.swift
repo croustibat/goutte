@@ -5,8 +5,9 @@ import SwiftUI
 final class BarPanel: NSPanel {
     private let model: BarModel
 
-    init(store: ClipStore) {
+    init(store: ClipStore, onSettings: @escaping () -> Void) {
         model = BarModel(store: store)
+        model.onSettings = onSettings
         super.init(contentRect: NSRect(x: 0, y: 0, width: 960, height: 620),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar

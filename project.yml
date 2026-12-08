@@ -30,6 +30,8 @@ targets:
       - path: App/Sources/Calculation.swift
       - path: App/Sources/ClipStore.swift
       - path: App/Sources/Password.swift
+      - path: App/Sources/Shortcut.swift
+      - path: App/Sources/ShortcutModel.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.ultraviolettes.goutte.tests

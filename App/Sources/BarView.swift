@@ -147,7 +147,7 @@ private struct ResultsView: View {
 
     @ViewBuilder private var clipboard: some View {
         if model.clipsBlocked {
-            Button("macOS bloque la lecture du presse-papier. Entrée ouvre les réglages : choisis « Autoriser » pour Goutte.") {
+            Button("macOS bloque la lecture du presse-papier. Entrée ouvre les réglages : choisissez « Autoriser » pour Goutte.") {
                 model.openPasteboardSettings()
             }
             .buttonStyle(.plain)

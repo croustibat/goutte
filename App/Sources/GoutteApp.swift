@@ -1,4 +1,3 @@
-import Carbon.HIToolbox
 import ServiceManagement
 import SwiftUI
 
@@ -8,9 +7,11 @@ struct GoutteApp: App {
 
     var body: some Scene {
         MenuBarExtra("Goutte", systemImage: "drop") {
-            Button("Ouvrir la barre (⌃ Espace)") { delegate.panel.open() }
-            Button("Presse-papier (⌃⇧ Espace)") { delegate.panel.open(.clipboard) }
+            ForEach(ShortcutAction.allCases, id: \.self) { action in
+                Button("\(action.title) (\(delegate.shortcuts.label(action)))") { delegate.panel.open(action.mode) }
+            }
             Divider()
+            Button("Raccourcis…") { delegate.shortcutWindow.open() }
             Button("Quitter Goutte") { NSApp.terminate(nil) }
         }
     }
@@ -19,19 +20,29 @@ struct GoutteApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let store = ClipStore(folder: .applicationSupportDirectory.appending(path: "Goutte"), pasteboard: .general)
-    private(set) lazy var panel = BarPanel(store: store)
+    let shortcuts = ShortcutModel()
+    private(set) lazy var panel = BarPanel(store: store) { [weak self] in self?.shortcutWindow.open() }
+    private(set) lazy var shortcutWindow = ShortcutWindow(model: shortcuts) { [weak self] in self?.registerShortcuts() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        HotKey.register(keyCode: kVK_Space, modifiers: controlKey) { [panel] in panel.toggle(.root) }
-        HotKey.register(keyCode: kVK_Space, modifiers: controlKey | shiftKey) { [panel] in panel.toggle(.clipboard) }
+        registerShortcuts()
         Task { await store.start() }
         openAtLogin()
     }
 
-    /// Une seule fois : si tu retires Goutte des éléments d'ouverture dans Réglages, elle n'y revient pas.
+    private func registerShortcuts() {
+        HotKey.unregisterAll()
+        for action in ShortcutAction.allCases {
+            HotKey.register(shortcuts.shortcuts[action]!) { [panel] in panel.toggle(action.mode) }
+        }
+    }
+
+    /// Une seule fois : si on retire Goutte des éléments d'ouverture dans Réglages, elle n'y revient pas.
     private func openAtLogin() {
         let key = "openAtLoginAsked"
-        guard Bundle.main.bundlePath.hasPrefix("/Applications/"), !UserDefaults.standard.bool(forKey: key) else { return }
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        shortcutWindow.open() // premier lancement : sans fenêtre, rien ne dirait comment ouvrir la barre
+        guard Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
         do {
             try SMAppService.mainApp.register()
             UserDefaults.standard.set(true, forKey: key)
