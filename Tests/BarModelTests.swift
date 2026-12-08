@@ -3,10 +3,14 @@ import Testing
 
 @MainActor @discardableResult
 func press(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = [], on model: BarModel) -> Bool {
-    model.handleKey(NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0,
-        context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: keyCode
-    )!)
+    model.handleKey(keyDown(keyCode, flags))
+}
+
+func keyDown(_ keyCode: UInt16, _ flags: NSEvent.ModifierFlags = [], _ characters: String = "") -> NSEvent {
+    NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+        characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: keyCode
+    )!
 }
 
 @MainActor
