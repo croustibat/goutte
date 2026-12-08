@@ -22,6 +22,28 @@ enum BarMode: CaseIterable {
     }
 }
 
+enum BarResult: Identifiable {
+    case calculation(Calculation)
+    case password(String)
+    case app(AppItem)
+
+    var id: String {
+        switch self {
+        case .calculation: "calcul"
+        case .password: "mot de passe"
+        case .app(let app): app.url.path
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .calculation(let calculation): calculation.text(grouped: true)
+        case .password(let password): password
+        case .app(let app): app.name
+        }
+    }
+}
+
 @MainActor @Observable
 final class BarModel {
     private static let launchesKey = "launches"
@@ -30,15 +52,14 @@ final class BarModel {
     var query = "" { didSet { focus = .root; refresh() } }
     /// Rond visé par Tab ou les flèches ; `.root` = le champ. Le champ garde le clavier : taper ramène à la recherche.
     private(set) var focus = BarMode.root
-    /// Résultat du calcul tapé ; il prend alors la place des apps.
-    private(set) var calculation: Calculation?
-    private(set) var results: [AppItem] = []
+    private(set) var results: [BarResult] = []
     private(set) var clips: [ClipItem] = []
     /// macOS n'autorise pas (encore) Goutte à lire le presse-papier.
     private(set) var clipsBlocked = false
     private(set) var selection = 0
     @ObservationIgnored let store: ClipStore
     @ObservationIgnored private var apps: [AppItem] = []
+    @ObservationIgnored private var password: String?
     @ObservationIgnored var onClose: () -> Void = {}
     @ObservationIgnored var onPaste: () -> Void = {}
     @ObservationIgnored var onScroll: (_ down: Bool) -> Void = { _ in }
@@ -63,7 +84,15 @@ final class BarModel {
         }
     }
 
-    func launch(_ app: AppItem) {
+    func open(_ result: BarResult) {
+        switch result {
+        case .calculation(let calculation): paste { try store.copy(calculation.text(grouped: false)) }
+        case .password(let password): paste { store.copySecret(password) }
+        case .app(let app): launch(app)
+        }
+    }
+
+    private func launch(_ app: AppItem) {
         var launches = Self.launches
         launches[app.url.path, default: 0] += 1
         UserDefaults.standard.set(launches, forKey: Self.launchesKey)
@@ -82,11 +111,6 @@ final class BarModel {
     func pasteSelection() {
         guard clips.indices.contains(selection) else { return }
         paste { try store.copy(clips[selection]) }
-    }
-
-    func pasteCalculation() {
-        guard let calculation else { return }
-        paste { try store.copy(calculation.text(grouped: false)) }
     }
 
     private func paste(_ copy: () throws -> Void) {
@@ -126,10 +150,8 @@ final class BarModel {
                 mode = focus
             } else if mode == .clipboard {
                 if clipsBlocked { openPasteboardSettings() } else { pasteSelection() }
-            } else if calculation != nil {
-                pasteCalculation()
             } else if results.indices.contains(selection) {
-                launch(results[selection])
+                open(results[selection])
             }
         case (116, false) where mode == .clipboard: onScroll(false) // Page précédente (fn ↑)
         case (121, false) where mode == .clipboard: onScroll(true) // Page suivante (fn ↓)
@@ -166,11 +188,21 @@ final class BarModel {
     }
 
     private func refresh() {
-        calculation = mode == .root ? Calculation(query) : nil
-        // Le champ garde le clavier : VoiceOver ne lirait pas le résultat tout seul.
-        if let calculation { AccessibilityNotification.Announcement(calculation.text(grouped: true)).post() }
-        results = isIdle || mode == .clipboard || calculation != nil
-            ? [] : AppCatalog.search(query, in: apps, launches: Self.launches)
+        let length = mode == .root ? Password.length(in: query) : nil
+        // Même longueur demandée : le mot de passe affiché ne change pas sous les yeux.
+        if length != password?.count {
+            password = length.map(Password.generate)
+            if let length { AccessibilityNotification.Announcement("Mot de passe de \(length) caractères").post() }
+        }
+        if mode == .root, let calculation = Calculation(query) {
+            results = [.calculation(calculation)]
+            // Le champ garde le clavier : VoiceOver ne lirait pas le résultat tout seul.
+            AccessibilityNotification.Announcement(results[0].title).post()
+        } else {
+            let found = isIdle || mode == .clipboard
+                ? [] : AppCatalog.search(query, in: apps, launches: Self.launches)
+            results = (password.map { [.password($0)] } ?? []) + found.map(BarResult.app)
+        }
         clipsBlocked = !store.canRead
         clips = mode == .clipboard && !clipsBlocked ? store.search(query) : []
         selection = 0

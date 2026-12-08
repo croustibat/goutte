@@ -109,20 +109,27 @@ private struct ResultsView: View {
         Divider().padding(.horizontal, 18)
         if model.mode == .clipboard {
             clipboard
-        } else if let calculation = model.calculation {
-            ResultList(items: [calculation], selection: 0, visibleRows: 1, titleSize: 22, title: { $0.text(grouped: true) }) { _ in
-                model.pasteCalculation()
-            } icon: { _ in
-                Image(systemName: "equal").font(.system(size: 18, weight: .medium))
-            }
         } else if model.results.isEmpty {
             message("Aucune app trouvée")
         } else {
-            ResultList(items: model.results, selection: model.selection, visibleRows: 8, title: \.name) { index in
-                model.launch(model.results[index])
-            } icon: { app in
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable()
+            ResultList(items: model.results, selection: model.selection, visibleRows: 8, title: \.title, font: font) { index in
+                model.open(model.results[index])
+            } icon: { result in
+                switch result {
+                case .calculation: Image(systemName: "equal").font(.system(size: 18, weight: .medium))
+                case .password: Image(systemName: "key").font(.system(size: 18, weight: .medium))
+                case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable()
+                }
             }
+        }
+    }
+
+    private func font(_ result: BarResult) -> Font {
+        switch result {
+        case .calculation: .system(size: 22)
+        // Plus petit s'il est long : on doit le voir en entier.
+        case .password(let password): .system(size: password.count > 36 ? 13 : 22, design: .monospaced)
+        case .app: .system(size: 15)
         }
     }
 
@@ -172,8 +179,8 @@ private struct ResultList<Item: Identifiable, Icon: View>: View {
     let items: [Item]
     let selection: Int
     let visibleRows: Int
-    var titleSize: CGFloat = 15
     let title: (Item) -> String
+    var font: (Item) -> Font = { _ in .system(size: 15) }
     let action: (Int) -> Void
     @ViewBuilder let icon: (Item) -> Icon
 
@@ -201,7 +208,7 @@ private struct ResultList<Item: Identifiable, Icon: View>: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 icon(item).frame(width: 30, height: 30)
-                Text(title(item)).font(.system(size: titleSize)).lineLimit(1)
+                Text(title(item)).font(font(item)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)

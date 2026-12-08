@@ -29,6 +29,7 @@ targets:
       - path: App/Sources/BarModel.swift
       - path: App/Sources/Calculation.swift
       - path: App/Sources/ClipStore.swift
+      - path: App/Sources/Password.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fr.ultraviolettes.goutte.tests

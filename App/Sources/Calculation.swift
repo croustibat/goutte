@@ -1,8 +1,7 @@
 import Foundation
 
 /// Calcul tapé dans la barre : « 12*8 », « (3,5 + 2) x 4 », « 100+20% », « 2^10 ».
-struct Calculation: Identifiable {
-    let id = "calcul"
+struct Calculation {
     let value: Decimal
 
     /// Nil si le texte n'est pas un calcul, pour laisser la place à la recherche d'apps.

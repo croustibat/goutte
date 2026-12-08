@@ -3,7 +3,7 @@
 # Goutte
 
 **Une barre de recherche en verre pour macOS, qui lâche ses boutons comme des gouttes d'eau.**
-Elle lance vos apps, garde votre presse-papier et fait vos calculs, sans toucher la souris.
+Elle lance vos apps, garde votre presse-papier, calcule et crée des mots de passe, sans toucher la souris.
 
 [Installation](#installation) · [Clavier](#clavier) · [Vie privée](#vie-privée) · [English](#english)
 
@@ -12,7 +12,7 @@ Elle lance vos apps, garde votre presse-papier et fait vos calculs, sans toucher
 ## Pourquoi
 
 Dans macOS 26, les boutons de Spotlight se détachaient de la barre comme des bulles d'eau.
-macOS 27 a changé la barre. Goutte reprend cette animation, et ne fait que trois choses.
+macOS 27 a changé la barre. Goutte reprend cette animation, et ne fait que quatre choses.
 
 ## Ce qu'elle fait
 
@@ -20,6 +20,7 @@ macOS 27 a changé la barre. Goutte reprend cette animation, et ne fait que troi
 - **Presse-papier** : textes, images et fichiers copiés, avec un aperçu complet. Taper cherche
   dans l'historique, Entrée colle dans l'app d'avant.
 - **Calculs** : `12x8`, `(3,5+2)/4`, `2^10`, `100+20%`. Le résultat s'affiche en direct, Entrée le colle.
+- **Mots de passe** : `mdp` en crée un de 20 caractères, `mdp 32` choisit la longueur (de 8 à 64). Entrée le colle.
 
 ![L'historique du presse-papier : la liste des copies à gauche, la copie choisie en entier à droite](docs/presse-papier.png)
 
@@ -58,7 +59,7 @@ chaque compilation.
 | Tab ou → | passe d'un rond à l'autre (⇧ Tab ou ← en arrière) |
 | ⌘1, ⌘4 | toutes les apps, presse-papier |
 | ↑ ↓ | parcourt la liste |
-| Entrée | lance l'app, colle la copie ou le résultat |
+| Entrée | lance l'app, colle la copie, le résultat ou le mot de passe |
 | fn ↑, fn ↓ | fait défiler un texte long dans l'aperçu |
 | ⌘⌫ | supprime la copie choisie |
 | Échap | revient à la barre, puis la ferme |
@@ -70,6 +71,8 @@ Goutte ne se connecte jamais à Internet. L'historique reste sur votre Mac, dans
 
 - Il garde au plus 1 000 copies, 30 jours et 500 Mo.
 - Les copies marquées confidentielles par les gestionnaires de mots de passe sont ignorées.
+- Les mots de passe créés par Goutte n'y entrent jamais et ne partent pas vers vos autres appareils.
+  Ils restent dans le presse-papier jusqu'à la copie suivante : enregistrez-les dans votre gestionnaire.
 - Il n'est **pas chiffré** : un mot de passe copié depuis une app qui ne le signale pas y est en clair.
   ⌘⌫ le supprime.
 - Un fichier copié est gardé comme un lien : s'il est déplacé ou supprimé, il n'est plus collable.
@@ -83,7 +86,7 @@ Quittez Goutte depuis la barre des menus, puis supprimez `/Applications/Goutte.a
 
 Goutte (“drop” in French) is a Liquid Glass search bar for macOS 27 whose buttons split off like
 water drops, as Spotlight's did in macOS 26. It launches apps, keeps a searchable clipboard history
-(text, images, files) and does quick maths, all from the keyboard. Nothing leaves your Mac.
+(text, images, files), does quick maths and generates passwords (type `mdp`), all from the keyboard. Nothing leaves your Mac.
 
 It needs Apple Silicon, Xcode 27 and XcodeGen; there is no download yet. Run `./script/build_and_run.sh`
 to build, test and install it in `/Applications`. ⌃ Space opens the bar, ⌃⇧ Space the clipboard: free
