@@ -1,4 +1,5 @@
 import ServiceManagement
+import Sparkle
 import SwiftUI
 
 @main
@@ -12,20 +13,27 @@ struct GoutteApp: App {
             }
             Divider()
             Button("Raccourcis…") { delegate.shortcutWindow.open() }
+            if let updater = delegate.updater {
+                Button("Rechercher les mises à jour…") { updater.checkForUpdates(nil) }
+            }
             Button("Quitter Goutte") { NSApp.terminate(nil) }
         }
     }
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, SPUStandardUserDriverDelegate {
     private let store = ClipStore(folder: .applicationSupportDirectory.appending(path: "Goutte"), pasteboard: .general)
     let shortcuts = ShortcutModel()
     private(set) lazy var panel = BarPanel(store: store) { [weak self] in self?.shortcutWindow.open() }
+    /// Regarde une fois par jour sur GitHub. Sans clé publique (posée par script/release.sh), Sparkle refuserait de démarrer.
+    private(set) lazy var updater = (Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String)?.isEmpty == false
+        ? SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: self) : nil
     private(set) lazy var shortcutWindow = ShortcutWindow(model: shortcuts) { [weak self] in self?.registerShortcuts() }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         registerShortcuts()
+        _ = updater
         Task { await store.start() }
         openAtLogin()
     }
@@ -49,6 +57,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             NSLog("Goutte : lancement au démarrage refusé (%@)", error.localizedDescription)
         }
+    }
+
+    nonisolated var supportsGentleScheduledUpdateReminders: Bool { true }
+
+    /// Sans icône dans le Dock, la fenêtre de mise à jour s'ouvrirait derrière les autres.
+    nonisolated func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+        MainActor.assumeIsolated { NSApp.activate(ignoringOtherApps: true) }
     }
 
     /// Relancer Goutte depuis le Finder ouvre la barre.
