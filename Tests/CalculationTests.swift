@@ -42,6 +42,6 @@ struct CalculationTests {
         #expect(pasteboard.string(forType: .string) == "3000")
         #expect(store.items.first?.title == "3000")
         model.mode = .clipboard // chercher « 2+3 » dans ses copies n'est pas un calcul
-        #expect(model.calculation == nil)
+        #expect(model.results.isEmpty)
     }
 }
