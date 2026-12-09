@@ -1,54 +1,60 @@
 <p align="center"><img src="docs/icone.png" width="128" alt=""></p>
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
 
 # Goutte
 
-**Une barre de recherche en verre pour macOS, qui lâche ses boutons comme des gouttes d'eau.**
-Elle lance vos apps, garde votre presse-papier, calcule et crée des mots de passe, sans toucher la souris.
+**A glass search bar for macOS whose buttons split off like water drops.**
+It launches your apps, keeps your clipboard history, does quick maths and creates passwords, without touching the mouse.
 
-**[Télécharger pour Mac](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg)**
-(macOS 27, Apple Silicon, gratuit) · [Site](https://goutte-mac.vercel.app) · [Installation](#installation) · [Clavier](#clavier) · [Vie privée](#vie-privée) · [English](#english)
+**[Download for Mac](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg)**
+(macOS 27, Apple silicon, free) · [Website](https://goutte-mac.vercel.app/en/) · [Install](#install) · [Keyboard](#keyboard) · [Privacy](#privacy)
 
-![La barre s'ouvre, deux ronds s'en détachent, puis un calcul tapé affiche son résultat](docs/barre.gif)
+The app speaks French for now. *Goutte* means “drop”.
 
-## Pourquoi
+![The bar opens, two round buttons split off, then a typed calculation shows its result](docs/barre.gif)
 
-Dans macOS 26, les boutons de Spotlight se détachaient de la barre comme des bulles d'eau.
-macOS 27 a changé la barre. Goutte reprend cette animation, et ne fait que quatre choses.
+## Why
 
-## Ce qu'elle fait
+Spotlight in macOS 26 was a small marvel: a glass bar whose buttons split off like water drops, and that
+did everything from the keyboard. macOS 27 replaced it with a bar that works nothing like it. I missed it
+every day.
 
-- **Apps** : tapez quelques lettres ou des initiales, Entrée lance l'app. Les plus utilisées remontent.
-- **Presse-papier** : textes, images et fichiers copiés, avec un aperçu complet. Taper cherche
-  dans l'historique, Entrée colle dans l'app d'avant.
-- **Calculs** : `12x8`, `(3,5+2)/4`, `2^10`, `100+20%`. Le résultat s'affiche en direct, Entrée le colle.
-- **Mots de passe** : `mdp` en crée un, Entrée le colle. La longueur (de 8 à 64) et les caractères
-  spéciaux se règlent juste en dessous, et Goutte retient vos choix. `mdp 32` marche aussi.
+So I rebuilt it: Goutte brings back the bar I loved, and keeps only what I actually use.
 
-![L'historique du presse-papier : la liste des copies à gauche, la copie choisie en entier à droite](docs/presse-papier.png)
+## What it does
 
-## Installation
+- **Apps**: type a few letters or initials, Return launches the app. Your most-used apps come first.
+- **Clipboard**: copied text, images and files, with a full preview. Typing searches the history,
+  Return pastes into the app you were in.
+- **Maths**: `12x8`, `(3,5+2)/4`, `2^10`, `100+20%`. The result shows up as you type, Return pastes it.
+- **Passwords**: `mdp` (short for *mot de passe*) creates one, Return pastes it. The length (8 to 64) and
+  special characters are set right below, and Goutte remembers your choice. `mdp 32` works too.
 
-Il faut un Mac Apple Silicon sous **macOS 27**.
+![The clipboard history: the list of copies on the left, the selected copy in full on the right](docs/presse-papier.png)
 
-1. Téléchargez **[Goutte.dmg](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg)**,
-   ouvrez-le et glissez Goutte dans Applications.
-2. Lancez-la : une goutte apparaît dans la barre des menus. L'app est signée et validée par Apple.
+## Install
 
-Goutte s'ajoute aux apps lancées au démarrage (Réglages Système > Général > Ouverture et extensions pour
-l'en retirer). Elle cherche une nouvelle version une fois par jour et propose de l'installer.
+You need an Apple silicon Mac running **macOS 27**.
 
-À régler une fois :
+1. Download **[Goutte.dmg](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg)**,
+   open it and drag Goutte to Applications.
+2. Launch it: a drop appears in the menu bar. The app is signed and notarized by Apple.
 
-1. **Raccourcis** : au premier lancement, Goutte montre les siens et prévient si macOS les utilise déjà.
-   Choisissez une ligne et tapez une autre combinaison, ou libérez celle-ci dans Réglages Système >
-   Clavier > Raccourcis clavier (« Méthodes de saisie » ou « Spotlight »).
-2. **Presse-papier** : si macOS bloque la lecture, Goutte le dit et Entrée ouvre le bon réglage.
-3. **Accessibilité** : macOS la demande au premier collage. Sans elle, la copie attend dans le
-   presse-papier et vous la collez avec ⌘V.
+Goutte adds itself to the apps opened at login (System Settings > General > Login Items & Extensions to
+remove it). It checks for a new version once a day and offers to install it.
 
-### Compiler vous-même
+To set up once:
 
-Il faut Xcode 27 et [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+1. **Shortcuts**: on first launch, Goutte shows its own and warns you if macOS already uses them.
+   Pick a row and type another combination, or free that one in System Settings > Keyboard >
+   Keyboard Shortcuts (“Input Sources” or “Spotlight”).
+2. **Clipboard**: if macOS blocks reading it, Goutte says so and Return opens the right setting.
+3. **Accessibility**: macOS asks for it on the first paste. Without it, the copy waits in the clipboard
+   and you paste it with ⌘V.
+
+### Build it yourself
+
+You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 brew install xcodegen
@@ -56,55 +62,44 @@ git clone https://github.com/croustibat/goutte && cd goutte
 ./script/build_and_run.sh
 ```
 
-Le script compile, lance les tests, installe Goutte dans `/Applications` et l'ouvre. Sans certificat
-« Apple Development » dans votre trousseau, macOS redemande les autorisations après chaque compilation.
+The script builds, runs the tests, installs Goutte in `/Applications` and opens it. Without an
+“Apple Development” certificate in your keychain, macOS asks for permissions again after every build.
 
-## Clavier
+## Keyboard
 
-| Touche | Effet |
+| Key | Action |
 |---|---|
-| ⌃ Espace | ouvre ou ferme la barre (réglable) |
-| ⌃⇧ Espace | ouvre directement le presse-papier (réglable) |
-| ⌘, | change ces deux raccourcis, barre ouverte |
-| Tab ou → | passe d'un rond à l'autre (⇧ Tab ou ← en arrière) |
-| ⌘1, ⌘4 | toutes les apps, presse-papier |
-| ↑ ↓ | parcourt la liste |
-| ← →, Tab | sur un mot de passe : change la longueur, enlève ou remet les caractères spéciaux |
-| Entrée | lance l'app, colle la copie, le résultat ou le mot de passe |
-| fn ↑, fn ↓ | fait défiler un texte long dans l'aperçu |
-| ⌘⌫ | supprime la copie choisie |
-| Échap | revient à la barre, puis la ferme |
+| ⌃ Space | opens or closes the bar (configurable) |
+| ⌃⇧ Space | opens the clipboard directly (configurable) |
+| ⌘, | changes both shortcuts, with the bar open |
+| Tab or → | moves from one round button to the next (⇧ Tab or ← to go back) |
+| ⌘1, ⌘4 | all apps, clipboard |
+| ↑ ↓ | moves through the list |
+| ← →, Tab | on a password: changes the length, removes or adds special characters |
+| Return | launches the app, pastes the copy, the result or the password |
+| fn ↑, fn ↓ | scrolls a long text in the preview |
+| ⌘⌫ | deletes the selected copy |
+| Esc | goes back to the bar, then closes it |
 
-## Vie privée
+## Privacy
 
-L'historique reste sur votre Mac, dans `~/Library/Application Support/Goutte`, hors de Time Machine.
-Goutte ne fait qu'une connexion : une fois par jour, elle demande à GitHub s'il existe une nouvelle
-version. Pour la couper : `defaults write fr.ultraviolettes.goutte SUEnableAutomaticChecks -bool NO`.
+The history stays on your Mac, in `~/Library/Application Support/Goutte`, excluded from Time Machine.
+Goutte makes a single connection: once a day, it asks GitHub whether a new version is out. To turn it
+off: `defaults write fr.ultraviolettes.goutte SUEnableAutomaticChecks -bool NO`.
 
-- Il garde au plus 1 000 copies, 30 jours et 500 Mo.
-- Les copies marquées confidentielles par les gestionnaires de mots de passe sont ignorées.
-- Les mots de passe créés par Goutte n'y entrent jamais et ne partent pas vers vos autres appareils.
-  Ils restent dans le presse-papier jusqu'à la copie suivante : enregistrez-les dans votre gestionnaire.
-- Il n'est **pas chiffré** : un mot de passe copié depuis une app qui ne le signale pas y est en clair.
-  ⌘⌫ le supprime.
-- Un fichier copié est gardé comme un lien : s'il est déplacé ou supprimé, il n'est plus collable.
+- It keeps at most 1,000 copies, 30 days and 500 MB.
+- Copies that password managers mark as confidential are ignored.
+- Passwords created by Goutte never enter it and are not sent to your other devices.
+  They stay in the clipboard until the next copy: save them in your password manager.
+- It is **not encrypted**: a password copied from an app that doesn't flag it is stored in plain text.
+  ⌘⌫ deletes it.
+- A copied file is kept as a link: if it is moved or deleted, it can no longer be pasted.
 
-## Désinstaller
+## Uninstall
 
-Quittez Goutte depuis la barre des menus, puis supprimez `/Applications/Goutte.app` et
+Quit Goutte from the menu bar, then delete `/Applications/Goutte.app` and
 `~/Library/Application Support/Goutte`.
 
-## English
-
-Goutte (“drop” in French) is a Liquid Glass search bar for macOS 27 whose buttons split off like
-water drops, as Spotlight's did in macOS 26. It launches apps, keeps a searchable clipboard history
-(text, images, files), does quick maths and generates passwords (type `mdp`), all from the keyboard.
-Your data stays on your Mac; the only connection is a daily check for updates on GitHub.
-
-[Download Goutte.dmg](https://github.com/croustibat/goutte/releases/latest/download/Goutte.dmg) (Apple
-Silicon, signed and notarized), or run `./script/build_and_run.sh` with Xcode 27 and XcodeGen. ⌃ Space opens the bar, ⌃⇧ Space the clipboard;
-⌘, in the bar changes both. The interface is in French only for now.
-
-## Licence
+## License
 
 [MIT](LICENSE)
