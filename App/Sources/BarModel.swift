@@ -184,7 +184,8 @@ final class BarModel {
     func resizePassword(by step: Int) {
         guard let password else { return }
         defaults.set(password.options.length + step, forKey: Self.passwordLengthKey)
-        query = "mdp" // une longueur tapée (« mdp 32 ») l'emporterait sur la flèche
+        // Une longueur tapée (« mdp 32 ») l'emporterait sur la flèche : on garde le mot seul, mdp ou pw.
+        query = String(query.prefix { !$0.isNumber }).trimmingCharacters(in: .whitespaces)
     }
 
     func togglePasswordSymbols() {

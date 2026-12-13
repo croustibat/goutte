@@ -28,7 +28,7 @@ So I rebuilt it: Goutte brings back the bar I loved, and keeps only what I actua
   Return pastes into the app you were in.
 - **Maths**: `12x8`, `(3,5+2)/4`, `2^10`, `100+20%`. The result shows up as you type, Return pastes it.
 - **Passwords**: `mdp` (short for *mot de passe*) creates one, Return pastes it. The length (8 to 64) and
-  special characters are set right below, and Goutte remembers your choice. `mdp 32` works too.
+  special characters are set right below, and Goutte remembers your choice. `mdp 32` works too, and so does `pw`.
 
 ![The clipboard history: the list of copies on the left, the selected copy in full on the right](docs/presse-papier.png)
 

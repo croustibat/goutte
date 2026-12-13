@@ -16,13 +16,13 @@ struct PasswordTests {
         if case .password(let password)? = model.results.first { password } else { nil }
     }
 
-    @Test(arguments: [("mdp", 24), (" MDP ", 24), ("mdp 32", 32), ("mdp12", 12), ("mdp 3", 8), ("mdp 999", 64)])
+    @Test(arguments: [("mdp", 24), (" MDP ", 24), ("mdp 32", 32), ("mdp12", 12), ("mdp 3", 8), ("mdp 999", 64), ("pw", 24), ("PW 16", 16)])
     func comprendLaDemande(typed: String, length: Int) {
         let saved = Password.Options(length: 24, symbols: false)
         #expect(Password.options(in: typed, saved: saved) == .init(length: length, symbols: false))
     }
 
-    @Test(arguments: ["", "md", "mdpa", "mdp a", "mdp 1000", "amdp", "mots de passe"])
+    @Test(arguments: ["", "md", "mdpa", "mdp a", "mdp 1000", "amdp", "mots de passe", "pwd", "pass"])
     func ignoreLeReste(typed: String) { #expect(Password.options(in: typed, saved: .init()) == nil) }
 
     @Test(arguments: [8, 20, 64], [true, false])
@@ -61,6 +61,9 @@ struct PasswordTests {
         #expect(shown(next)?.options.length == 64)
         press(123, on: next)
         #expect(shown(next)?.options.length == 63 && next.query == "mdp")
+        next.query = "pw 40"
+        press(123, on: next)
+        #expect(shown(next)?.options.length == 39 && next.query == "pw")
     }
 
     @Test func entreeColleSansGarderDansLHistorique() async {

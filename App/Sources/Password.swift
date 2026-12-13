@@ -1,6 +1,6 @@
 import Foundation
 
-/// « mdp » tapé dans la barre, ou « mdp 32 » pour une longueur ponctuelle.
+/// « mdp » (ou « pw ») tapé dans la barre, ou « mdp 32 » pour une longueur ponctuelle.
 struct Password {
     struct Options: Equatable {
         static let lengths = 8...64
@@ -31,7 +31,7 @@ struct Password {
 
     /// Nil si le texte ne demande pas de mot de passe.
     static func options(in text: String, saved: Options) -> Options? {
-        guard let match = text.trimmingCharacters(in: .whitespaces).wholeMatch(of: #/(?i)mdp\s*([0-9]{0,3})/#) else { return nil }
+        guard let match = text.trimmingCharacters(in: .whitespaces).wholeMatch(of: #/(?i)(?:mdp|pw)\s*([0-9]{0,3})/#) else { return nil }
         var options = saved
         options.length = min(max(Int(match.1) ?? saved.length, Options.lengths.lowerBound), Options.lengths.upperBound)
         return options

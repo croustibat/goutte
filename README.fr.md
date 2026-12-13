@@ -26,7 +26,7 @@ Alors je l'ai refaite : Goutte reprend la barre que j'aimais, et garde seulement
   dans l'historique, Entrée colle dans l'app d'avant.
 - **Calculs** : `12x8`, `(3,5+2)/4`, `2^10`, `100+20%`. Le résultat s'affiche en direct, Entrée le colle.
 - **Mots de passe** : `mdp` en crée un, Entrée le colle. La longueur (de 8 à 64) et les caractères
-  spéciaux se règlent juste en dessous, et Goutte retient vos choix. `mdp 32` marche aussi.
+  spéciaux se règlent juste en dessous, et Goutte retient vos choix. `mdp 32` marche aussi, tout comme `pw`.
 
 ![L'historique du presse-papier : la liste des copies à gauche, la copie choisie en entier à droite](docs/presse-papier.png)
 
